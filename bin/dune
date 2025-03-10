@@ -1,0 +1,4 @@
+(executable
+ (public_name final_proj)
+ (name main)
+ (libraries final_proj))
