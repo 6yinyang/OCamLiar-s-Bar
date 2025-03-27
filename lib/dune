@@ -1,2 +1,3 @@
 (library
- (name final_proj))
+ (name final_proj)
+ (libraries unix))
