@@ -26,4 +26,5 @@ Server Set Up
 > ./client_exec -ip 127.0.1.1
 
 Current Prototype Start Game Command:
-dune exec bin/main.exe -- 4 : Start the game with 4 players
+- Start the game with 4 players
+> dune exec bin/main.exe -- 4
