@@ -1,0 +1,32 @@
+---
+# Members of your group.
+group:  
+  - name: Andrew Yuen
+    netid: ay367
+  - name: Sixinyang (Tom) Tian
+    netid: st2255
+  - name: Ishan Sinha
+    netid: is435
+  - name: Younha Jeong
+    netid: yj539
+
+# Your PM.
+pm:
+  name: Hannah Price
+  netid: hep43
+# Set to false if you don't want your gallery entry to be public.
+publish: false
+# Pithy title
+title: "The Liar's Bar Game"
+# OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
+git-repo: "https://github.coecis.cornell.edu/st2255/3110-final"
+# Replace the URL with your own demo video.
+demo-video-url: "ADD A URL HERE"
+# Write a short, attention-grabbing description of your project.
+desc: >
+  Our project is the popular 4 player online game called Liar's Bar. 
+  It supports multiplayer game play through localhost server connection. This interactive
+  game is played in the terminal where players can pass commands to play. 
+  If an accusation is thrown russian roulette is played automatically. 
+  Last person standing is the winner. To learn more about this game, 
+  please read the rules in the ReadMe. 
