@@ -26,7 +26,6 @@ demo-video-url: "ADD A URL HERE"
 desc: >
   Our project is the popular 4 player online game called Liar's Bar. 
   It supports multiplayer game play through localhost server connection. This interactive
-  game is played in the terminal where players can pass commands to play. 
-  If an accusation is thrown russian roulette is played automatically. 
+  game is displayed in the terminal and players run commands to play. 
   Last person standing is the winner. To learn more about this game, 
   please read the rules in the ReadMe. 

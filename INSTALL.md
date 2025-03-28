@@ -1,3 +1,20 @@
+Dependencies
+Ounit2
+
+To install:
+
+On Ubuntu 
+sudo apt-get update
+opam install ounit2
+
+On MacOS
+brew install ocaml opam
+
+To build the project:
+dune build
+
+To run:
+
 Server Set Up
 1. compile server
 > ocamlc -o server_exec unix.cma server/server.ml
