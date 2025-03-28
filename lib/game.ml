@@ -1,11 +1,13 @@
 open Card
+open Roulette
 
 let () = Random.self_init ()
 
 type player = {
   id : int;
-  hand : Card.t list;
-  alive : bool;
+  mutable hand : Card.t list;
+  mutable alive : bool;
+  mutable roulette : Roulette.t;
 }
 
 type table_card =
@@ -31,7 +33,10 @@ let init_game num_players =
     let deck = Card.full_deck |> Card.shuffle in
     let hands, remaining_deck = Card.deal_cards deck 5 num_players in
     let players =
-      List.mapi (fun i hand -> { id = i; hand; alive = true }) hands
+      List.mapi
+        (fun i hand ->
+          { id = i; hand; alive = true; roulette = Roulette.create () })
+        hands
     in
     let tbl_card = random_table_card () in
     {

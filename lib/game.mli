@@ -1,9 +1,11 @@
 open Card
+open Roulette
 
 type player = {
   id : int;
-  hand : Card.t list;
-  alive : bool;
+  mutable hand : Card.t list;
+  mutable alive : bool;
+  mutable roulette : Roulette.t;
 }
 
 type table_card =
