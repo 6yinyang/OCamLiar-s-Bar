@@ -1,2 +1,6 @@
 _build/
 _opam/
+client/client.cmi
+client/client.cmo
+server/server.cmi
+server/server.cmo
