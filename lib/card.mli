@@ -13,3 +13,4 @@ val shuffle : t list -> t list
    first element is a list of hands (where each hand is a list of cards) and the
    second element is the remaining deck after dealing. *)
 val deal_cards : t list -> int -> int -> t list list * t list
+val is_joker : t -> bool

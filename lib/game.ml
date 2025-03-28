@@ -1,5 +1,7 @@
 open Card
 
+let () = Random.self_init ()
+
 type player = {
   id : int;
   hand : Card.t list;
@@ -50,8 +52,8 @@ let print_game_state game =
     | King -> "King"
     | Queen -> "Queen"
   in
-  Printf.printf "Table Card: %s\n" table_str;
-  Printf.printf "Players:\n";
+  Printf.printf "Table Card: %s\n\n" table_str;
+  Printf.printf "Player Hands:\n";
   List.iter
     (fun player ->
       let hand_str =
@@ -59,4 +61,4 @@ let print_game_state game =
       in
       Printf.printf "Player %i: hand = [%s]\n" player.id hand_str)
     game.players;
-  Printf.printf "Remaining deck: %i cards\n" (List.length game.deck)
+  Printf.printf "\nRemaining deck: %i cards\n" (List.length game.deck)

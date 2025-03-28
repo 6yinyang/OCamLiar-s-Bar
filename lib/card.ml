@@ -49,3 +49,7 @@ let deal_cards deck num_cards num_players =
       loop new_deck (players_left - 1) (hand :: hands)
   in
   loop deck num_players []
+
+let is_joker = function
+  | Joker -> true
+  | _ -> false
