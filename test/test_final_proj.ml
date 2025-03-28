@@ -4,7 +4,7 @@ open Final_proj.Game
 open Final_proj.Roulette
 open Final_proj.Player
 
-(*Deck Initalization Tests*)
+(* Deck Initalization Tests *)
 let test_full_deck_length _ =
   let deck = full_deck in
   assert_equal 20 (List.length deck) ~printer:string_of_int
@@ -38,7 +38,7 @@ let card_suite =
 
 let test_roulette_single_bullet _ =
   let roulette = Roulette.create () in
-  (*Shoots 6 times and counts bullets*)
+  (* Shoots 6 times and counts bullets *)
   let rec count_bullets n acc =
     if n <= 0 then acc
     else
@@ -52,7 +52,7 @@ let test_roulette_single_bullet _ =
 let test_roulette_probability _ =
   let roulette = Roulette.create () in
 
-  (* Check initial probability to be 1/6*)
+  (* Check initial probability to be 1/6 *)
   let initial_prob = Roulette.current_probability roulette in
   assert_equal true (abs_float (initial_prob -. (1.0 /. 6.0)) < 0.001);
 
