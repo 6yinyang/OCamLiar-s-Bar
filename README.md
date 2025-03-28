@@ -15,7 +15,3 @@ Basic setup (tested on local machine, will test with Younha later)
 > ./server_exec
 4. run client (in a different terminal)
 > ./client_exec -ip 127.0.0.1
-5. have fun or something (only able to send/receive texts)
-
-Troubleshooting
-- if accidentally did something to terminal running the server and cannot kill it with "quit" on client terminal, just close the server terminal
