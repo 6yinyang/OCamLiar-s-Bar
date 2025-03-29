@@ -21,7 +21,7 @@ title: "The Liar's Bar Game"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
 git-repo: "https://github.coecis.cornell.edu/st2255/3110-final"
 # Replace the URL with your own demo video.
-demo-video-url: "ADD A URL HERE"
+demo-video-url: "server/client: https://youtu.be/kjW4-hlEqxY, driver: https://youtu.be/EgmTPY4UR8k"
 # Write a short, attention-grabbing description of your project.
 desc: >
   Our project is the popular 4 player online card game called Liar's Bar. 
