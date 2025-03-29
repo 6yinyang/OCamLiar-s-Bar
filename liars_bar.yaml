@@ -24,8 +24,7 @@ git-repo: "https://github.coecis.cornell.edu/st2255/3110-final"
 demo-video-url: "ADD A URL HERE"
 # Write a short, attention-grabbing description of your project.
 desc: >
-  Our project is the popular 4 player online game called Liar's Bar. 
+  Our project is the popular 4 player online card game called Liar's Bar. 
   It supports multiplayer game play through localhost server connection. This interactive
-  game is displayed in the terminal and players run commands to play. 
-  Last person standing is the winner. To learn more about this game, 
-  please read the rules in the ReadMe. 
+  game is displayed in the terminal and players run commands to play. Manipulate other
+  players and lie until you convince them. Last person standing is the winner.
