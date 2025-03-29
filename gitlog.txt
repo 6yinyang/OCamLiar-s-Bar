@@ -1,0 +1,262 @@
+commit b6f94d2b0f403fbc61680e741b30e697fc0af9b3
+Merge: e43161e 2e5ab01
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:41:54 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit e43161e699039101c8232017d32160fb8dcbd82b
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:41:49 2025 -0400
+
+    Updated INSTALL.md
+
+commit 2e5ab01cc0f97576d5ae0fc1c9c84535f2ac8626
+Merge: 47ee3eb afeeb69
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 23:37:33 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 47ee3ebe14e249e5988df8028fc92226f481b74f
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 23:37:10 2025 -0400
+
+    Yaml
+
+commit afeeb694ca24907f5738761c52b37a9dc9ca5d25
+Merge: 996e26e d87396b
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:32:54 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 996e26eade128445c1d306953b4b85cf486e5b85
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:32:51 2025 -0400
+
+    Revert back to Unix Socket but implemented cohttp
+    
+    - i think i know how to fix unix socket instead of using http, will try later
+
+commit d87396bf025e0fb614cf7fd9acfe9243c78b43e7
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 23:16:13 2025 -0400
+
+    Changed yaml file name to match cmsx
+
+commit 9aa07ac3c2da1a198a779bbc6ffd40dabe17405d
+Author: IshanSinha <is435@cornell.edu>
+Date:   Fri Mar 28 23:10:04 2025 -0400
+
+    Revise Yaml File
+    
+    - Edited the description of Liar's Bar
+
+commit bc967f73f345915d63c7ab711ee740e8a8682681
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 18:40:57 2025 -0400
+
+    Update formatting of start game command
+
+commit aaae135eee547f7c6568736ca54c6820e72d2714
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 09:00:54 2025 -0400
+
+    Updated yaml and install
+
+commit ff73908e458ba585acb424662526b3277152c0c6
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 08:47:29 2025 -0400
+
+    Install.md
+
+commit d7a04371dbbeebb0e35ef74be8f31e8f1f50cdd0
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 08:41:10 2025 -0400
+
+    YAML WIP, needs demo video URL
+
+commit d35d0c062e7a38ace832ed3ee9091f9d7ae7f012
+Author: IshanSinha <is435@cornell.edu>
+Date:   Fri Mar 28 05:39:12 2025 -0400
+
+    Implement full driver game with user loop
+    
+    - Made player a mutable record and added mutable field roulette
+    - Implemented full game on single terminal using a loop until one player wins
+    - Next stage is to move game to client-server network with concurrency
+    - Played cards are mutably updated, and cards are redistributed when someone is accused
+    - An empty hand results in redistribution of cards
+
+commit 13536464c5efe8ae77e8e610ec2f71f32e4ea5dd
+Author: IshanSinha <is435@cornell.edu>
+Date:   Fri Mar 28 01:55:32 2025 -0400
+
+    Implement basic driver in main.ml
+    
+    - Created demo that initializes the game and player's hands
+    - Created one-turn simulation with playing roulette and calling liar
+    - Minor spacing revisions in game.ml
+    - Added is_joker function to card.ml and card.mli
+    - Tested demo in terminal
+    - No documentation yet
+
+commit 55f3aecfab9b4f6b3e3c43d51ef5bec6fffd06fd
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 00:55:26 2025 -0400
+
+    Recommitting player module and tests
+
+commit 04453b282c10f0d785b350fa7ba36a8ff0d6c29a
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 00:45:41 2025 -0400
+
+    Removed compiled client/server files
+
+commit 3f8e65bc20854c3ac40492dfc0d8c7ee86334e8b
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 00:43:43 2025 -0400
+
+    Update .gitignore to include compiled client/server files
+
+commit 4989815099998b1395b5e3cdc3051a55e0885edf
+Merge: 4b6ee8b b4c9a9e
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 00:34:40 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 4b6ee8b5a3a74cff88c1468b689f01b537c3b763
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri Mar 28 00:32:33 2025 -0400
+
+    Implemented and tested player module with player functions adding and removing cards, seeing your hand, playing roulette with your own gun, and resetting statuses for new round and new games
+
+commit b4c9a9e66cef6ced4fb814d86ace3ac203f6f409
+Merge: 2c83048 7ddac41
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 00:11:57 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 2c83048738c35da672305e84d15c8fe64a0e2828
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 00:11:54 2025 -0400
+
+    Implemented player ID assignment
+    
+    - pushing so i can test nonlocal connecting with younha
+    - player id assignment only increases and never decreases, needs to fix as more functionality is added
+
+commit 7ddac41114b6e103189601a82d382d9f82f70993
+Merge: 62ee2bd bc5a490
+Author: IshanSinha <is435@cornell.edu>
+Date:   Thu Mar 27 22:02:38 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 62ee2bdb8d702ab63887e371f4d45c4374ffe278
+Author: IshanSinha <is435@cornell.edu>
+Date:   Thu Mar 27 21:54:21 2025 -0400
+
+    Implement game.mli and game.ml
+    
+    - Wrote game interface body in implementation
+    - Wrote game function bodies
+    - Wrote unit test for initializing a game
+    - No documentation yet
+
+commit bc5a490bfb4d71c6d917f0af0af32c30daece425
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Thu Mar 27 21:50:27 2025 -0400
+
+    Implemented and tested roulette functions create, pull trigger, current probability, and reset
+
+commit 4bf1d0bbe3517b32d83ba9eff1df6cbbe2e54956
+Author: IshanSinha <is435@cornell.edu>
+Date:   Thu Mar 27 20:40:12 2025 -0400
+
+    Implement card.ml and card.mli
+    
+    - Wrote interface body in implementation
+    - Wrote string_of_card, shuffle, and deal_cards functions in card.ml
+    - Wrote basic unit tests for these functions (qcheck tests should also be used for shuffle)
+    - Minimal documentation
+
+commit d3e70781da2aa6eaefe6c61cb4001158c0b04d5a
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Thu Mar 27 02:28:43 2025 -0400
+
+    Implemented server connection for multiple users
+
+commit 343583dc3f36b965e55d254ce68d3425ef094f90
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu Mar 27 00:39:27 2025 -0400
+
+    Change TODO.md display to code block
+
+commit c94d5623838679622e7b89dedf438953eb145091
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu Mar 27 00:37:24 2025 -0400
+
+    Created basic server and client interaction
+    
+    - read README.md for instructions to play around with it
+    - added some new files such as server.ml client.ml TODO.md
+
+commit 2591079bcd1ff65d7d4655fc6ec629438818a371
+Author: IshanSinha <is435@cornell.edu>
+Date:   Tue Mar 11 23:28:55 2025 -0400
+
+    Add Ishan name
+
+commit a515a9628db0202024e886cd1bee76cd419ee086
+Merge: cc3e257 f18d049
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Mon Mar 10 17:08:47 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final to add starting files
+
+commit cc3e25795ae762fd5f4c41ee86fe80f14fc17d45
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Mon Mar 10 16:58:44 2025 -0400
+
+    Initial commit part 2
+
+commit f18d0498680e2742bf9cdaaa2620f43db4321ff8
+Merge: 94b7715 d45aefe
+Author: Younha Jeong <yj539@cornell.edu>
+Date:   Mon Mar 10 14:28:10 2025 -0400
+
+    Younha name
+
+commit 94b771521f21040b2fa072dc75fba5cadc0ecad7
+Author: Younha Jeong <yj539@cornell.edu>
+Date:   Mon Mar 10 14:24:42 2025 -0400
+
+    Younha name
+
+commit d45aefe37c4265bb6090a712b1407a22be558e74
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Mon Mar 10 14:24:08 2025 -0400
+
+    Format README.md
+
+commit 1bbcfa1cb6ea106fecfa5866f7dac34afe0c0ed9
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Mon Mar 10 14:23:28 2025 -0400
+
+    Andrew name
+
+commit 57e9fef07f0d3aba216676f039eab718a4861b0b
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Mon Mar 10 14:22:17 2025 -0400
+
+    Update README.md with my netID
+
+commit 63a6d01680a255e5a87a7da4dcd4951c5c2baaca
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Mon Mar 10 14:18:47 2025 -0400
+
+    Initial commit

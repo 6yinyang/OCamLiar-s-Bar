@@ -25,6 +25,6 @@ demo-video-url: "ADD A URL HERE"
 # Write a short, attention-grabbing description of your project.
 desc: >
   Our project is the popular 4 player online card game called Liar's Bar. 
-  It supports multiplayer game play through localhost server connection. This interactive
+  It supports multiplayer game play through local server hosting. This interactive
   game is displayed in the terminal and players run commands to play. Manipulate other
   players and lie until you convince them. Last person standing is the winner.
