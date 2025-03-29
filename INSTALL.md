@@ -21,7 +21,7 @@ Server Set Up \[WIP\]
 2. run server
 > dune exec server/server.exe
 3. run client
-> 
+> dune exec client/client.exe
 
 Deprecated
 1. compile server
