@@ -5,12 +5,14 @@ Prerequisites:
 - OCaml
 - Dune
 - OUnit2
+- Lwt
 
 To install:
 
 On Ubuntu 
 sudo apt-get update
 opam install ounit2
+opam install lwt_ppx
 
 On MacOS
 brew install ocaml opam

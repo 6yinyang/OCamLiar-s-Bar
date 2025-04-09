@@ -1,3 +1,36 @@
+commit 214034315366aa0d8c7448abd76d1b2bc5bcd9da
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:51:20 2025 -0400
+
+    Finalizing before MS2
+
+commit f30085b64aa344aa9fa9798babe63abc72786832
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:48:35 2025 -0400
+
+    Added video links
+
+commit 3aef4715f560735448950b5344172a250abe5050
+Merge: e4fabcc d99c008
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:47:36 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit e4fabcc40fb8165d89b75d15f1b901e529f70288
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Mar 28 23:47:33 2025 -0400
+
+    Revise ms2.yaml slightly + gitlog
+
+commit d99c0081cf67985db0e96066c477b50eab42f1ed
+Author: IshanSinha <is435@cornell.edu>
+Date:   Fri Mar 28 23:44:49 2025 -0400
+
+    Revise Install.md
+    
+    - Added contents to the install file
+
 commit b6f94d2b0f403fbc61680e741b30e697fc0af9b3
 Merge: e43161e 2e5ab01
 Author: Sixinyang Tian <st2255@cornell.edu>

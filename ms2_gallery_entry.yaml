@@ -17,7 +17,7 @@ pm:
 # Set to false if you don't want your gallery entry to be public.
 publish: false
 # Pithy title
-title: "The Liar's Bar Game"
+title: "OCamLiar's Bar"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
 git-repo: "https://github.coecis.cornell.edu/st2255/3110-final"
 # Replace the URL with your own demo video.

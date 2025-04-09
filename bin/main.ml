@@ -146,7 +146,9 @@ let () =
       Printf.printf "\nGame over! ";
       (match alive_players with
       | [ winner ] -> Printf.printf "Player %i wins!\n" (winner.id + 1)
-      | [] -> Printf.printf "No winners, all players eliminated.\n"
+      | [] ->
+          Printf.printf
+            "No winners, all players eliminated (this should never happen).\n"
       | _ -> ());
       ()
     end
