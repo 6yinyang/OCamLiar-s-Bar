@@ -20,16 +20,18 @@ val get_outbound_ip : unit -> string
 (** Returns the IP used to connect to the server *)
 
 val string_of_sockaddr : Unix.sockaddr -> string
-(** Converts a Unix.sockaddr object to string *)
+(** [string_of_sockaddr] converts a Unix.sockaddr type to string *)
 
+(* TODO: perhaps remove this to hide it? No need to expose this function
+   currently *)
 val client_handler :
   Unix.sockaddr -> Lwt_io.input_channel * Lwt_io.output_channel -> unit Lwt.t
-(** Sever-side function to handle client connection
+(** [client_handler] is a server-side function to handle client connection
 
     Raises: Failure if there are no empty spots left in the server *)
 
 val run_server : string -> 'a
-(** Starts the server *)
+(** [run_server ip] starts the server on the IPv4 address [ip] *)
 
 val run_client : string -> unit
-(** Creates a client *)
+(** [run_client ip] creates a client that connects to an IPv4 address [ip] *)
