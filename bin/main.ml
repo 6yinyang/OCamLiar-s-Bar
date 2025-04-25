@@ -1,6 +1,7 @@
 open Final_proj.Game
 open Final_proj.Card
 open Final_proj.Roulette
+open Final_proj.Multiplayer
 
 let () = Random.self_init ()
 
@@ -118,98 +119,72 @@ let reset_round players_arr =
   new_table
 
 let () =
-  let num_players =
-    if Array.length Sys.argv > 1 then (
-      try int_of_string Sys.argv.(1)
-      with Failure _ ->
-        Printf.printf "Error: Expects 1 command-line argument for # of players.";
-        exit 0)
-    else 4
-  in
-  if num_players < 2 then begin
-    Printf.printf "Error: At least 2 players are required.";
-    exit 0
-  end;
+  let start_game num_players =
+    Printf.printf "\nWelcome to Liar's Bar!\n";
+    Printf.printf "Initializing game with %i players.\n" num_players;
 
-  Printf.printf "\nWelcome to Liar's Bar!\n";
-  Printf.printf "Initializing game with %i players.\n" num_players;
+    let game = init_game num_players in
+    let current_table = ref (table_card game) in
+    let players_arr = Array.of_list (players game) in
 
-  let game = init_game num_players in
-  let current_table = ref (table_card game) in
-  let players_arr = Array.of_list (players game) in
-
-  let rec game_loop current_index =
-    let alive_players =
-      List.filter (fun player -> player.alive) (Array.to_list players_arr)
-    in
-    if List.length alive_players <= 1 then begin
-      Printf.printf "\nGame over! ";
-      (match alive_players with
-      | [ winner ] -> Printf.printf "Player %i wins!\n" (winner.id + 1)
-      | [] ->
-          Printf.printf
-            "No winners, all players eliminated (this should never happen).\n"
-      | _ -> ());
-      ()
-    end
-    else begin
-      let current_table_str =
-        match !current_table with
-        | Ace -> "Ace"
-        | King -> "King"
-        | Queen -> "Queen"
+    let rec game_loop current_index =
+      let alive_players =
+        List.filter (fun player -> player.alive) (Array.to_list players_arr)
       in
-      Printf.printf "\nCurrent Table Card: %s\n" current_table_str;
-
-      let rec find_alive idx =
-        if players_arr.(idx).alive then idx
-        else find_alive ((idx + 1) mod num_players)
-      in
-      let current = players_arr.(find_alive current_index) in
-
-      let next_index =
-        let rec find_next idx =
-          if idx = current.id then find_next ((idx + 1) mod num_players)
-          else if players_arr.(idx).alive then idx
-          else find_next ((idx + 1) mod num_players)
-        in
-        find_next ((current.id + 1) mod num_players)
-      in
-
-      let accuser = players_arr.(next_index) in
-
-      Printf.printf "\n--- Turn ---\n";
-      Printf.printf "Current player: %i\n" (current.id + 1);
-      Printf.printf "Your hand: %s\n" (print_card_list current.hand);
-      Printf.printf "Your hand (with indices): %s\n"
-        (print_hand_with_indices current.hand);
-
-      let indices = read_indices (List.length current.hand) in
-      let played_cards = select_cards_by_indices current.hand indices in
-      current.hand <- remove_cards_by_indices current.hand indices;
-      Printf.printf "Player %i played: %s\n" (current.id + 1)
-        (print_card_list played_cards);
-
-      if current.hand = [] then begin
-        Printf.printf "\nPlayer %i has played all their cards.\n"
-          (current.id + 1);
-        let _ =
-          perform_accusation current accuser played_cards !current_table
-        in
-        current_table := reset_round players_arr;
-        Array.iter
-          (fun player ->
-            Printf.printf "Player %i: hand = %s, alive = %b\n" (player.id + 1)
-              (print_card_list player.hand)
-              player.alive)
-          players_arr;
-        game_loop ((current.id + 1) mod num_players)
+      if List.length alive_players <= 1 then begin
+        Printf.printf "\nGame over! ";
+        (match alive_players with
+        | [ winner ] -> Printf.printf "Player %i wins!\n" (winner.id + 1)
+        | [] ->
+            Printf.printf
+              "No winners, all players eliminated (this should never happen).\n"
+        | _ -> ());
+        ()
       end
       else begin
-        let accused =
-          perform_accusation current accuser played_cards !current_table
+        let current_table_str =
+          match !current_table with
+          | Ace -> "Ace"
+          | King -> "King"
+          | Queen -> "Queen"
         in
-        if accused then begin
+        Printf.printf "\nCurrent Table Card: %s\n" current_table_str;
+
+        let rec find_alive idx =
+          if players_arr.(idx).alive then idx
+          else find_alive ((idx + 1) mod num_players)
+        in
+        let current = players_arr.(find_alive current_index) in
+
+        let next_index =
+          let rec find_next idx =
+            if idx = current.id then find_next ((idx + 1) mod num_players)
+            else if players_arr.(idx).alive then idx
+            else find_next ((idx + 1) mod num_players)
+          in
+          find_next ((current.id + 1) mod num_players)
+        in
+
+        let accuser = players_arr.(next_index) in
+
+        Printf.printf "\n--- Turn ---\n";
+        Printf.printf "Current player: %i\n" (current.id + 1);
+        Printf.printf "Your hand: %s\n" (print_card_list current.hand);
+        Printf.printf "Your hand (with indices): %s\n"
+          (print_hand_with_indices current.hand);
+
+        let indices = read_indices (List.length current.hand) in
+        let played_cards = select_cards_by_indices current.hand indices in
+        current.hand <- remove_cards_by_indices current.hand indices;
+        Printf.printf "Player %i played: %s\n" (current.id + 1)
+          (print_card_list played_cards);
+
+        if current.hand = [] then begin
+          Printf.printf "\nPlayer %i has played all their cards.\n"
+            (current.id + 1);
+          let _ =
+            perform_accusation current accuser played_cards !current_table
+          in
           current_table := reset_round players_arr;
           Array.iter
             (fun player ->
@@ -220,19 +195,95 @@ let () =
           game_loop ((current.id + 1) mod num_players)
         end
         else begin
-          Array.iter
-            (fun player ->
-              Printf.printf "Player %i: hand = %s, alive = %b\n" (player.id + 1)
-                (print_card_list player.hand)
-                player.alive)
-            players_arr;
-          game_loop ((current.id + 1) mod num_players)
+          let accused =
+            perform_accusation current accuser played_cards !current_table
+          in
+          if accused then begin
+            current_table := reset_round players_arr;
+            Array.iter
+              (fun player ->
+                Printf.printf "Player %i: hand = %s, alive = %b\n"
+                  (player.id + 1)
+                  (print_card_list player.hand)
+                  player.alive)
+              players_arr;
+            game_loop ((current.id + 1) mod num_players)
+          end
+          else begin
+            Array.iter
+              (fun player ->
+                Printf.printf "Player %i: hand = %s, alive = %b\n"
+                  (player.id + 1)
+                  (print_card_list player.hand)
+                  player.alive)
+              players_arr;
+            game_loop ((current.id + 1) mod num_players)
+          end
         end
       end
-    end
-  in
-  game_loop 0;
+    in
+    game_loop 0;
 
-  Printf.printf "\nGame simulation complete. Press Enter to exit...\n";
-  ignore (read_line ());
-  ()
+    Printf.printf "\nGame simulation complete. Press Enter to exit...\n";
+    ignore (read_line ())
+  in
+
+  if Array.length Sys.argv = 3 then begin
+    if Sys.argv.(1) = "client" then begin
+      let _ =
+        try Unix.inet_addr_of_string Sys.argv.(2)
+        with Failure _ ->
+          Printf.printf "Argument 2: Invalid IP\n";
+          exit 0
+      in
+      failwith "Unimplemented client"
+      (* run_client Sys.argv.(2) *)
+    end
+    else if Sys.argv.(1) = "server" then begin
+      let _ =
+        try Unix.inet_addr_of_string Sys.argv.(2)
+        with Failure _ ->
+          Printf.printf "Argument 2: Invalid IP\n";
+          exit 0
+      in
+      failwith "Unimplemented server"
+      (* run_server Sys.argv.(2) *)
+    end
+    else if Sys.argv.(1) = "game_demo" then begin
+      let num_players =
+        try int_of_string Sys.argv.(2)
+        with Failure _ ->
+          Printf.printf
+            "Error: Expects 1 command-line argument for # of players.\n";
+          exit 0
+      in
+      if num_players < 2 || num_players > 4 then begin
+        Printf.printf "Error: Game can only start with 2-4 players.\n";
+        exit 0
+      end
+      else start_game num_players
+    end
+    else
+      Printf.printf
+        "Argument 1: unknown command, try 'client <ip>' or 'server [ip]' or \
+         'game_demo [player_count]'.\n";
+    exit 0
+  end
+  else if Array.length Sys.argv = 2 then
+    if Sys.argv.(1) = "server" then
+      failwith "Unimplemented server" (* run_server (get_outbound_ip ()) *)
+    else if Sys.argv.(1) = "game_demo" then begin
+      Printf.printf "No player count argument found, defaulting to 4 players.\n";
+      start_game 4
+    end
+    else begin
+      Printf.printf
+        "Argument 1: unknown command, try 'client <ip>' or 'server [ip]' or \
+         'game_demo [player_count]'.\n";
+      exit 0
+    end
+  else
+    Printf.printf
+      "Invalid number of arguments: try 'client <ip>' or 'server [ip]' or \
+       'game_demo [player_count]'.\n";
+  exit 0

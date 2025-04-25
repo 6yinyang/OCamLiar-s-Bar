@@ -22,14 +22,14 @@ dune build
 
 To run:
 
+Arguments (after bin/main.exe):
+- `<>` indicates a required argument and `[]` indicates an optional argument
+- `client <ip>`
+- `server [ip]`
+- `game_demo [player_count]`
+
 Current Prototype Start Game Command:
 - Start the game with 4 players
-> dune exec bin/main.exe -- 4
+> dune exec bin/main.exe game_demo 4
 
-Server Set Up (Additional - may not fully work)
-1. build the project
-> dune build
-2. run server
-> dune exec server/server.exe
-3. run client
-> dune exec client/client.exe
+Server & Client Set Up (Rewrite in progress)
