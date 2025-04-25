@@ -32,4 +32,10 @@ Current Prototype Start Game Command:
 - Start the game with 4 players
 > dune exec bin/main.exe game_demo 4
 
-Server & Client Set Up (Rewrite in progress)
+Server Set Up:
+- Start the server on local device
+> dune exec bin/main.exe server
+
+Client Set Up:
+- Start the client on local device and connect to server at `<ip>`
+> dune exec bin/main.exe client `<ip>`

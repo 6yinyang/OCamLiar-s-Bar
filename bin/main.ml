@@ -236,8 +236,7 @@ let () =
           Printf.printf "Argument 2: Invalid IP\n";
           exit 0
       in
-      failwith "Unimplemented client"
-      (* run_client Sys.argv.(2) *)
+      run_client Sys.argv.(2)
     end
     else if Sys.argv.(1) = "server" then begin
       let _ =
@@ -246,8 +245,7 @@ let () =
           Printf.printf "Argument 2: Invalid IP\n";
           exit 0
       in
-      failwith "Unimplemented server"
-      (* run_server Sys.argv.(2) *)
+      run_server Sys.argv.(2)
     end
     else if Sys.argv.(1) = "game_demo" then begin
       let num_players =
@@ -270,8 +268,7 @@ let () =
     exit 0
   end
   else if Array.length Sys.argv = 2 then
-    if Sys.argv.(1) = "server" then
-      failwith "Unimplemented server" (* run_server (get_outbound_ip ()) *)
+    if Sys.argv.(1) = "server" then run_server (get_outbound_ip ())
     else if Sys.argv.(1) = "game_demo" then begin
       Printf.printf "No player count argument found, defaulting to 4 players.\n";
       start_game 4

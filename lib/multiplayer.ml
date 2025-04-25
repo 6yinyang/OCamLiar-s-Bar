@@ -1,9 +1,13 @@
 (* WIP rebuild of networking using recently learned Lwt module, currently just
-   copied lab code *)
+   mostly copied lab code *)
+
+type c =
+  | Some of Lwt_io.output_channel * string
+  | None
 
 let count = ref 0
 let server_port = 6969
-let clients = ref []
+let clients = Array.make 4 None
 
 let get_outbound_ip () =
   let dummy_sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
@@ -25,15 +29,37 @@ let string_of_sockaddr = function
   | ADDR_INET (ip, port) ->
       Printf.sprintf "%s:%d" (Unix.string_of_inet_addr ip) port
 
+(** Helper function to find an empty index ([None]) in the [clients] array *)
+let rec find_empty_spot ?(index = 0) () =
+  if index >= 4 then failwith "Server full"
+  else
+    match clients.(index) with
+    | Some (_, _) -> find_empty_spot ~index:(index + 1) ()
+    | None -> index
+
+(** Helper function to count how many clients/players are connected *)
+let rec count_players ?(index = 0) ?(count = 0) () =
+  if index >= 4 then count
+  else
+    match clients.(index) with
+    | Some (_, _) -> count_players ~index:(index + 1) ~count:(count + 1) ()
+    | None -> count_players ~index:(index + 1) ~count ()
+
 let client_handler client_socket_address (client_in, client_out) =
+  (* TODO: clear out dead connections *)
+  let client_addr = string_of_sockaddr client_socket_address in
+  let%lwt name = Lwt_io.read_line client_in in
+  let spot = try find_empty_spot () with Failure e -> failwith e in
+  clients.(spot) <- Some (client_out, name);
   let%lwt () =
-    Lwt_io.printlf "I got a connection from %s"
-      (string_of_sockaddr client_socket_address)
+    Lwt_io.printlf
+      "I got a connection from %s with name %s\n\
+       There are currently %d players connected."
+      client_addr name (count_players ())
   in
-  count := !count + 1;
-  let my_num = !count in
   let%lwt () =
-    Lwt_io.fprintlf client_out "You are connection number %d" my_num
+    Lwt_io.fprintlf client_out "You are player %d with name: \"%s\"" (spot + 1)
+      name
   in
   let%lwt () = Lwt_io.flush client_out in
   Lwt.return ()
@@ -59,14 +85,13 @@ let run_client ip =
       Lwt_io.open_connection
         (Unix.ADDR_INET (Unix.inet_addr_of_string ip, server_port))
     in
+    let%lwt () = Lwt_io.printl "Enter your username:" in
+    let%lwt name = Lwt_io.read_line Lwt_io.stdin in
+    let%lwt () = Lwt_io.fprintlf server_out "%s" name in
     let%lwt () = Lwt_io.printlf "I am connected to the server." in
-    let%lwt num = Lwt_io.read_line server_in in
-    let%lwt () = Lwt_io.printlf "Server response: %s" num in
+    let%lwt response = Lwt_io.read_line server_in in
+    let%lwt () = Lwt_io.printlf "Server response: %s" response in
+    (* TODO: implement some sort of input loop here *)
     Lwt.return ()
   in
   Lwt_main.run (client ())
-
-(* extraneous lab code -- let _ = let print_usage () = Printf.printf "Usage: %s
-   <server | client>\n" Sys.argv.(0) in if Array.length Sys.argv < 2 then
-   print_usage () else match Sys.argv.(1) with | "server" -> run_server () |
-   "client" -> run_client () | _ -> print_usage () *)
