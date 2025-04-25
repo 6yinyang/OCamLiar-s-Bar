@@ -1,11 +1,24 @@
-(* WIP rebuild of networking using recently learned Lwt module, currently just
-   mostly copied lab code *)
+(* WIP rebuild of networking using recently learned Lwt module *)
 
 type c =
   | Some of Lwt_io.output_channel * string
   | None
 
-let count = ref 0
+(* TODO: add or remove states as needed *)
+type game_state =
+  | Waiting (* Waiting for players to join *)
+  | Starting (* Starting the game, dealing cards, etc. *)
+  | TurnAction
+  (* Player is picking which cards to put on the table or accusing. *)
+  (* TODO: clear/flush client input when server is not ready to accept it to avoid bugs *)
+  | TurnEnd (* Player put down cards or accused someone *)
+  | RouletteAction (* Player is playing Roulette *)
+  | RouletteEnd (* Player played Roulette and either survived or died *)
+  | Resetting
+  (* After all cards are played or Roulette is played, redeal cards and reselect
+     table card *)
+  | GameEnd (* Only 1 player alive, game is over *)
+
 let server_port = 6969
 let clients = Array.make 4 None
 
@@ -46,7 +59,7 @@ let rec count_players ?(index = 0) ?(count = 0) () =
     | None -> count_players ~index:(index + 1) ~count ()
 
 let client_handler client_socket_address (client_in, client_out) =
-  (* TODO: clear out dead connections *)
+  (* stretch TODO: clear out dead connections *)
   let client_addr = string_of_sockaddr client_socket_address in
   let%lwt name = Lwt_io.read_line client_in in
   let spot = try find_empty_spot () with Failure e -> failwith e in
@@ -54,7 +67,7 @@ let client_handler client_socket_address (client_in, client_out) =
   let%lwt () =
     Lwt_io.printlf
       "I got a connection from %s with name %s\n\
-       There are currently %d players connected."
+       There are currently %d player(s) connected."
       client_addr name (count_players ())
   in
   let%lwt () =
