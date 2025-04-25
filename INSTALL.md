@@ -25,12 +25,12 @@ To run:
 Arguments (after bin/main.exe):
 - `<>` indicates a required argument and `[]` indicates an optional argument
 - `client <ip>`
-- `server [ip]`
-- `game_demo [player_count]`
+- `server [ip]` default `ip` is the local machine's outbound IPv4
+- `game_demo [player_count]` default `player_count` is `4`
 
 Current Prototype Start Game Command:
 - Start the game with 4 players
-> dune exec bin/main.exe game_demo 4
+> dune exec bin/main.exe game_demo
 
 Server Set Up:
 - Start the server on local device
