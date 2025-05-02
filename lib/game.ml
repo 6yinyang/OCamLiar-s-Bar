@@ -28,7 +28,8 @@ let random_table_card () =
   List.nth cards idx
 
 let init_game num_players =
-  if num_players < 2 then failwith "At least 2 players required"
+  if num_players < 2 || num_players > 4 then
+    failwith "Number of players must be between 2 and 4"
   else
     let deck = Card.full_deck |> Card.shuffle in
     let hands, remaining_deck = Card.deal_cards deck 5 num_players in

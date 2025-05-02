@@ -20,8 +20,14 @@ module Player = struct
 
   (* Remove specific cards from the player's hand *)
   let remove_cards player cards_to_remove =
-    player.hand <-
-      List.filter (fun card -> not (List.mem card cards_to_remove)) player.hand
+    let rec remove_one hand card =
+      match hand with
+      | [] -> []
+      | x :: xs when x = card -> xs
+      | x :: xs -> x :: remove_one xs card
+    in
+    (* Fold over the cards_to_remove, removing one copy each time *)
+    player.hand <- List.fold_left remove_one player.hand cards_to_remove
 
   (* Check if the player has any cards in hand *)
   let has_cards player = List.length player.hand > 0

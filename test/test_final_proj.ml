@@ -375,16 +375,41 @@ let test_init_game _ =
 
 (* Test invalid initialization *)
 let test_init_game_invalid _ =
-  assert_raises (Failure "At least 2 players required") (fun () -> init_game 1);
-  assert_raises (Failure "At least 2 players required") (fun () -> init_game 0);
-  assert_raises (Failure "At least 2 players required") (fun () ->
-      init_game (-1))
+  let msg = "Number of players must be between 2 and 4" in
+  assert_raises (Failure msg) (fun () -> init_game 1);
+  assert_raises (Failure msg) (fun () -> init_game 0);
+  assert_raises (Failure msg) (fun () -> init_game (-1));
+  assert_raises (Failure msg) (fun () -> init_game 5)
+
+(* Test that table_card accessor only ever returns Ace, King or Queen *)
+let test_table_card_accessor _ =
+  let c = table_card (init_game 3) in
+  assert_bool "table_card must be Ace, King, or Queen"
+    (match c with
+    | Ace | King | Queen -> true)
+
+(* Test that current_deck and players accessors match the underlying record *)
+let test_accessors_consistency _ =
+  let num = 4 in
+  let game = init_game num in
+  let ps = players game in
+  assert_equal num (List.length ps) ~printer:string_of_int;
+  let rem = current_deck game in
+  assert_equal (20 - (num * 5)) (List.length rem) ~printer:string_of_int
+
+(* Test print_game_state runs without raising *)
+let test_print_game_state_runs _ =
+  let game = init_game 2 in
+  print_game_state game
 
 let game_suite =
   "GameTests"
   >::: [
          "test_init_game" >:: test_init_game;
          "test_init_game_invalid" >:: test_init_game_invalid;
+         "test_table_card_accessor" >:: test_table_card_accessor;
+         "test_accessors_consistency" >:: test_accessors_consistency;
+         "test_print_game_state_runs" >:: test_print_game_state_runs;
        ]
 
 let suite =
