@@ -1,3 +1,14 @@
+(* WIP rebuild of networking using recently learned Lwt module *)
+open Unix
+open Lwt
+open Lwt.Infix
+open Lwt_io
+type client = {
+  username : string;
+  input    : input_channel;
+  output   : output_channel;
+}
+
 (* TODO: add or remove states as needed *)
 type game_state =
   | Waiting (* Waiting for players to join *)
@@ -19,7 +30,7 @@ type game_state =
   | GameEnd (* Only 1 player alive, game is over *)
 
 let server_port = 6969
-let clients = ref []
+let clients : client list ref = ref []
 
 let get_outbound_ip () =
   let dummy_sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
@@ -41,6 +52,21 @@ let string_of_sockaddr = function
   | ADDR_INET (ip, port) ->
       Printf.sprintf "%s:%d" (Unix.string_of_inet_addr ip) port
 
+let broadcast_message ?exclude message =
+  Lwt_list.iter_p (fun c ->
+    if Some c.username = exclude then
+      return_unit
+    else
+      Lwt.catch
+        (fun () ->
+           write_line c.output message >>= fun () ->
+           flush c.output)
+        (fun _ -> return_unit)
+  ) !clients
+
+
+let remove_client username =
+  clients := List.filter (fun c -> c.username <> username) !clients
 (** Helper function to count how many clients/players are connected (max 4
     players) *)
 let rec count_players ?(count = 0) (lst : 'a list) =
@@ -48,84 +74,53 @@ let rec count_players ?(count = 0) (lst : 'a list) =
   | [] -> count
   | h :: t -> count_players ~count:(count + 1) t
 
-let client_handler client_socket_address (client_in, client_out) =
-  (* stretch TODO: clear out dead connections? Prolly will happen if implement
-     functionality from A7 *)
-  let client_sock_addr = string_of_sockaddr client_socket_address in
-  let%lwt () = Lwt_io.printlf "I got a connection from %s" client_sock_addr in
+let client_handler sock_addr (client_in, client_out) =
+  let peer = string_of_sockaddr sock_addr in
+  let%lwt () = printlf "Connection from %s" peer in
+
+  (* read their chosen username, bail out on EOF *)
   let%lwt name =
-    try%lwt Lwt_io.read_line client_in with
-    | End_of_file ->
-        let%lwt () = Lwt_io.printlf "Client %s closed" client_sock_addr in
-        Lwt.return ""
-    | e ->
-        let%lwt () =
-          Lwt_io.printlf "Client %s disconnected with: %s" client_sock_addr
-            (Printexc.to_string e)
-        in
-        Lwt.return ""
+    Lwt.catch
+      (fun () -> read_line client_in)
+      (function
+        | End_of_file -> return ""
+        | exn ->
+            printlf "Error reading from %s: %s" peer (Printexc.to_string exn)
+            >>= fun () -> return "")
   in
-  if name = "" then Lwt.return ()
-  else begin
-    try%lwt
-      if count_players !clients > 4 then
-        let%lwt () = Lwt_io.fprintl client_out "Error: Server Full." in
-        let%lwt () = Lwt_io.flush client_out in
-        Lwt.return ()
-      else begin
-        clients := (name, (client_in, client_out)) :: !clients;
-        let client_num = count_players !clients in
-        let%lwt () =
-          Lwt_io.printlf
-            "I got a connection from %s with name %s\n\
-             There are currently %d player(s) connected."
-            client_sock_addr name (count_players !clients)
-        in
-        let%lwt () =
-          Lwt_list.iter_p
-            (fun (_, (_, out)) ->
-              let%lwt () = Lwt_io.fprintlf out "%s joined the game" name in
-              Lwt_io.flush out)
-            !clients
-        in
-        let%lwt () = Lwt_io.flush client_out in
-        let%lwt () =
-          Lwt_io.fprintlf client_out "You are player %d with name: \"%s\""
-            client_num name
-        in
-        let%lwt () = Lwt_io.flush client_out in
-        Lwt.return ()
-      end
-    with
-    | End_of_file ->
-        let%lwt () =
-          Lwt_io.printlf "Client %s closed with EOF" client_sock_addr
-        in
-        clients := List.remove_assq name !clients;
-        Lwt.return ()
-    | exn ->
-        let%lwt () =
-          Lwt_io.printlf "Client %s disconnected with: %s" client_sock_addr
-            (Printexc.to_string exn)
-        in
-        Lwt.return ()
-  end
 
+  if name = "" then
+    (* client disconnected immediately *)
+    return_unit
+  else if List.length !clients >= 4 then
+    (* too many players *)
+    write_line client_out "Error: server full." >>= fun () ->
+    flush client_out
+  else
+    let new_client = { username = name; input = client_in; output = client_out } in
+    clients := new_client :: !clients;
+
+    (* announce the join *)
+    let welcome = Printf.sprintf "%s joined the game" name in
+    broadcast_message welcome >>= fun () ->
+    let you_are = Printf.sprintf "You are player #%d (%s)" (List.length !clients) name in
+    write_line client_out you_are >>= fun () ->
+    flush client_out
+  
 let run_server ip ?(port = server_port) () =
-  let server () =
-    let%lwt () = Lwt_io.printlf "I am the server running on %s:%d" ip port in
-    let%lwt running_server =
-      Lwt_io.establish_server_with_client_address
-        (Unix.ADDR_INET (Unix.inet_addr_of_string ip, port))
-        client_handler
+  let serve () =
+    printlf "Server running on %s:%d" ip server_port >>= fun () ->
+    let%lwt _server = establish_server_with_client_address
+                        (ADDR_INET (inet_addr_of_string ip, port))
+                        client_handler
     in
-    fst (Lwt.wait ())
+    fst (wait ())
   in
-  Lwt_main.run (server ())
-
+  Lwt_main.run (serve ())
+  
 let run_client (name : string) ip ?(port = server_port) () =
   let client () =
-    let%lwt () = Lwt_io.printlf "I am a client." in
+    Lwt_io.printlf "Client starting..." >>= fun () ->
     let%lwt server_in, server_out =
       try%lwt
         Lwt_io.open_connection
@@ -134,13 +129,12 @@ let run_client (name : string) ip ?(port = server_port) () =
         Printf.printf "Something went wrong while connecting\n%!";
         exit 1
     in
-    let%lwt () = Lwt_io.printl "Enter your username:" in
+    Lwt_io.printl "Enter username:" >>= fun () ->
     let%lwt name = Lwt_io.read_line Lwt_io.stdin in
-    let%lwt () = Lwt_io.fprintlf server_out "%s" name in
-    let%lwt () = Lwt_io.printlf "I am connected to the server." in
-    let%lwt response = Lwt_io.read_line server_in in
-    let%lwt () = Lwt_io.printlf "Server response: %s" response in
-    (* TODO: implement some sort of input loop here *)
-    Lwt.return ()
+    Lwt_io.write_line server_out name >>= fun () ->
+    Lwt_io.flush server_out >>= fun () ->
+    Lwt_io.printlf "Connected as %s." name >>= fun () ->
+    let%lwt resp = Lwt_io.read_line server_in in
+    Lwt_io.printlf "Server says: %s" resp
   in
   Lwt_main.run (client ())
