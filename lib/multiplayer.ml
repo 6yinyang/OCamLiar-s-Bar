@@ -1,12 +1,12 @@
-(* WIP rebuild of networking using recently learned Lwt module *)
 open Unix
 open Lwt
 open Lwt.Infix
 open Lwt_io
+
 type client = {
   username : string;
-  input    : input_channel;
-  output   : output_channel;
+  input : input_channel;
+  output : output_channel;
 }
 
 (* TODO: add or remove states as needed *)
@@ -53,22 +53,20 @@ let string_of_sockaddr = function
       Printf.sprintf "%s:%d" (Unix.string_of_inet_addr ip) port
 
 let broadcast_message ?exclude message =
-  Lwt_list.iter_p (fun c ->
-    if Some c.username = exclude then
-      return_unit
-    else
-      Lwt.catch
-        (fun () ->
-           write_line c.output message >>= fun () ->
-           flush c.output)
-        (fun _ -> return_unit)
-  ) !clients
+  Lwt_list.iter_p
+    (fun c ->
+      if Some c.username = exclude then return_unit
+      else
+        Lwt.catch
+          (fun () -> write_line c.output message >>= fun () -> flush c.output)
+          (fun _ -> return_unit))
+    !clients
 
-
-let remove_client username =
-  clients := List.filter (fun c -> c.username <> username) !clients
 (** Helper function to count how many clients/players are connected (max 4
     players) *)
+let remove_client username =
+  clients := List.filter (fun c -> c.username <> username) !clients
+
 let rec count_players ?(count = 0) (lst : 'a list) =
   match lst with
   | [] -> count
@@ -94,30 +92,37 @@ let client_handler sock_addr (client_in, client_out) =
     return_unit
   else if List.length !clients >= 4 then
     (* too many players *)
-    write_line client_out "Error: server full." >>= fun () ->
-    flush client_out
+    write_line client_out "Error: server full." >>= fun () -> flush client_out
   else
-    let new_client = { username = name; input = client_in; output = client_out } in
+    let new_client =
+      { username = name; input = client_in; output = client_out }
+    in
     clients := new_client :: !clients;
 
     (* announce the join *)
     let welcome = Printf.sprintf "%s joined the game" name in
     broadcast_message welcome >>= fun () ->
-    let you_are = Printf.sprintf "You are player #%d (%s)" (List.length !clients) name in
-    write_line client_out you_are >>= fun () ->
-    flush client_out
-  
+    let you_are =
+      Printf.sprintf "You are player #%d (%s)" (List.length !clients) name
+    in
+    write_line client_out you_are >>= fun () -> flush client_out
+
 let run_server ip ?(port = server_port) () =
   let serve () =
-    printlf "Server running on %s:%d" ip server_port >>= fun () ->
-    let%lwt _server = establish_server_with_client_address
-                        (ADDR_INET (inet_addr_of_string ip, port))
-                        client_handler
+    let%lwt _server =
+      try%lwt
+        establish_server_with_client_address
+          (ADDR_INET (inet_addr_of_string ip, port))
+          client_handler
+      with Unix_error _ ->
+        Printf.printf "Something went wrong trying to establish server\n%!";
+        exit 1
     in
+    let%lwt () = printlf "Server running on %s:%d" ip port in
     fst (wait ())
   in
   Lwt_main.run (serve ())
-  
+
 let run_client (name : string) ip ?(port = server_port) () =
   let client () =
     Lwt_io.printlf "Client starting..." >>= fun () ->
@@ -129,10 +134,8 @@ let run_client (name : string) ip ?(port = server_port) () =
         Printf.printf "Something went wrong while connecting\n%!";
         exit 1
     in
-    Lwt_io.printl "Enter username:" >>= fun () ->
-    let%lwt name = Lwt_io.read_line Lwt_io.stdin in
-    Lwt_io.write_line server_out name >>= fun () ->
-    Lwt_io.flush server_out >>= fun () ->
+    let%lwt () = Lwt_io.fprintlf server_out "%s\n" name in
+    let%lwt () = Lwt_io.flush server_out in
     Lwt_io.printlf "Connected as %s." name >>= fun () ->
     let%lwt resp = Lwt_io.read_line server_in in
     Lwt_io.printlf "Server says: %s" resp

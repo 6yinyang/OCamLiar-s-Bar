@@ -33,12 +33,12 @@ val string_of_sockaddr : Unix.sockaddr -> string
    currently *)
 val client_handler :
   Unix.sockaddr -> Lwt_io.input_channel * Lwt_io.output_channel -> unit Lwt.t
-(** [client_handler] is a server-side function to handle client connection
-
-    Raises: Failure if there are no empty spots left in the server *)
+(** [client_handler] is a server-side function to handle client connection *)
 
 val run_server : string -> ?port:int -> unit -> 'a
-(** [run_server ip] starts the server on the IPv4 address [ip] *)
+(** [run_server ip ?port] starts the server on the IPv4 address [ip] and
+    optional [port] *)
 
 val run_client : string -> string -> ?port:int -> unit -> unit
-(** [run_client ip] creates a client that connects to an IPv4 address [ip] *)
+(** [run_client name ip ?port] creates a client named [name] that connects to an
+    IPv4 address [ip] and optional [port] *)
