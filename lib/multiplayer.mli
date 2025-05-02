@@ -1,44 +1,56 @@
+open Unix
+open Lwt
 open Lwt_io
 
-type game_state
-(** AF: [game_state] represents the current state of the game.
-
-    RI: server will not parse any client input unless server is ready for that
-    client's input. The state of the game must be consistent with the current
-    state of game logic. *)
-
 type client = {
+  address : sockaddr;
   username : string;
-  input : input_channel;
   output : output_channel;
 }
-(** A connected client is a username plus its input/output channels. *)
+
+(** The various states a game can be in. *)
+type game_state =
+  | Waiting  (** Waiting for players to join. *)
+  | Starting  (** Starting the game, dealing cards, etc. *)
+  | TurnAction  (** Player is picking cards or accusing. *)
+  | TurnEnd  (** Player has acted; wrap up turn. *)
+  | RouletteAction  (** Player is playing Roulette. *)
+  | RouletteEnd  (** Roulette round finished. *)
+  | Resetting  (** Redeal cards, select new table card. *)
+  | GameEnd  (** Only one player remains; game over. *)
+
+val server_port : int
+(** The default port the server listens on. *)
 
 val clients : client list ref
-(** The current list of connected clients. *)
-
-val broadcast_message : ?exclude:string -> string -> unit Lwt.t
-(** Broadcast a message to all clients, optionally excluding one by username. *)
-
-val remove_client : string -> unit
-(** Remove a client (by username) from the list of connected clients. *)
+(** Mutable reference to the list of connected clients. *)
 
 val get_outbound_ip : unit -> string
-(** Returns the IP used to connect to the server *)
+(** Get the machine’s outbound IP (e.g. by connecting to 8.8.8.8:53). *)
 
-val string_of_sockaddr : Unix.sockaddr -> string
-(** [string_of_sockaddr] converts a Unix.sockaddr type to string *)
+val string_of_sockaddr : sockaddr -> string
+(** Convert a Unix.sockaddr to a human-readable string. *)
 
-(* TODO: perhaps remove this to hide it? No need to expose this function
-   currently *)
-val client_handler :
-  Unix.sockaddr -> Lwt_io.input_channel * Lwt_io.output_channel -> unit Lwt.t
-(** [client_handler] is a server-side function to handle client connection
+val broadcast_message : ?exclude:sockaddr -> string -> unit Lwt.t
+(** Broadcast [message] to all connected clients.
+    @param exclude optionally skip the client at this address *)
 
-    Raises: Failure if there are no empty spots left in the server *)
+val remove_client : sockaddr -> unit
+(** Remove the client at [address] from {!clients}. *)
 
-val run_server : string -> 'a
-(** [run_server ip] starts the server on the IPv4 address [ip] *)
+val count_players : ?count:int -> 'a list -> int
+(** Count the number of elements in a list.
+    @param count start the counter at [count] (default 0) *)
 
-val run_client : string -> unit
-(** [run_client ip] creates a client that connects to an IPv4 address [ip] *)
+val client_handler : sockaddr -> input_channel * output_channel -> unit Lwt.t
+(** Handle a newly connected client. The first argument is the peer’s sockaddr;
+    the second is their input/output channels. *)
+
+val run_server : ip_address:string -> port:int -> unit
+(** Start the server: bind to [ip_address]:[port] and begin accepting clients.
+    This call does not return until the server exits (via exception or
+    shutdown). *)
+
+val run_client : ip_address:string -> port:int -> username:string -> unit
+(** Connect as a client to [ip_address]:[port] under the given [username]. This
+    call does not return until the client disconnects. *)
