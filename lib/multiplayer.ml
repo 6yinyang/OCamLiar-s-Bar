@@ -1,9 +1,5 @@
 (* WIP rebuild of networking using recently learned Lwt module *)
 
-type c =
-  | Some of Lwt_io.output_channel * string
-  | None
-
 (* TODO: add or remove states as needed *)
 type game_state =
   | Waiting (* Waiting for players to join *)
@@ -20,7 +16,7 @@ type game_state =
   | GameEnd (* Only 1 player alive, game is over *)
 
 let server_port = 6969
-let clients = Array.make 4 None
+let clients = ref []
 
 let get_outbound_ip () =
   let dummy_sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
@@ -42,40 +38,75 @@ let string_of_sockaddr = function
   | ADDR_INET (ip, port) ->
       Printf.sprintf "%s:%d" (Unix.string_of_inet_addr ip) port
 
-(** Helper function to find an empty index ([None]) in the [clients] array *)
-let rec find_empty_spot ?(index = 0) () =
-  if index >= 4 then failwith "Server full"
-  else
-    match clients.(index) with
-    | Some (_, _) -> find_empty_spot ~index:(index + 1) ()
-    | None -> index
-
-(** Helper function to count how many clients/players are connected *)
-let rec count_players ?(index = 0) ?(count = 0) () =
-  if index >= 4 then count
-  else
-    match clients.(index) with
-    | Some (_, _) -> count_players ~index:(index + 1) ~count:(count + 1) ()
-    | None -> count_players ~index:(index + 1) ~count ()
+(** Helper function to count how many clients/players are connected (max 4
+    players) *)
+let rec count_players ?(count = 0) (lst : 'a list) =
+  match lst with
+  | [] -> count
+  | h :: t -> count_players ~count:(count + 1) t
 
 let client_handler client_socket_address (client_in, client_out) =
-  (* stretch TODO: clear out dead connections *)
-  let client_addr = string_of_sockaddr client_socket_address in
-  let%lwt name = Lwt_io.read_line client_in in
-  let spot = try find_empty_spot () with Failure e -> failwith e in
-  clients.(spot) <- Some (client_out, name);
-  let%lwt () =
-    Lwt_io.printlf
-      "I got a connection from %s with name %s\n\
-       There are currently %d player(s) connected."
-      client_addr name (count_players ())
+  (* stretch TODO: clear out dead connections? Prolly will happen if implement
+     functionality from A7 *)
+  let client_sock_addr = string_of_sockaddr client_socket_address in
+  let%lwt () = Lwt_io.printlf "I got a connection from %s" client_sock_addr in
+  let%lwt name =
+    try%lwt Lwt_io.read_line client_in with
+    | End_of_file ->
+        let%lwt () = Lwt_io.printlf "Client %s closed" client_sock_addr in
+        Lwt.return ""
+    | e ->
+        let%lwt () =
+          Lwt_io.printlf "Client %s disconnected with: %s" client_sock_addr
+            (Printexc.to_string e)
+        in
+        Lwt.return ""
   in
-  let%lwt () =
-    Lwt_io.fprintlf client_out "You are player %d with name: \"%s\"" (spot + 1)
-      name
-  in
-  let%lwt () = Lwt_io.flush client_out in
-  Lwt.return ()
+  if name = "" then Lwt.return ()
+  else begin
+    try%lwt
+      if count_players !clients > 4 then
+        let%lwt () = Lwt_io.fprintl client_out "Error: Server Full." in
+        let%lwt () = Lwt_io.flush client_out in
+        Lwt.return ()
+      else begin
+        clients := (name, (client_in, client_out)) :: !clients;
+        let client_num = count_players !clients in
+        let%lwt () =
+          Lwt_io.printlf
+            "I got a connection from %s with name %s\n\
+             There are currently %d player(s) connected."
+            client_sock_addr name (count_players !clients)
+        in
+        let%lwt () =
+          Lwt_list.iter_p
+            (fun (_, (_, out)) ->
+              let%lwt () = Lwt_io.fprintlf out "%s joined the game" name in
+              Lwt_io.flush out)
+            !clients
+        in
+        let%lwt () = Lwt_io.flush client_out in
+        let%lwt () =
+          Lwt_io.fprintlf client_out "You are player %d with name: \"%s\""
+            client_num name
+        in
+        let%lwt () = Lwt_io.flush client_out in
+        Lwt.return ()
+      end
+    with
+    | End_of_file ->
+        let%lwt () =
+          Lwt_io.printlf "Client %s closed with EOF" client_sock_addr
+        in
+        clients := List.remove_assq name !clients;
+        Lwt.return ()
+    | exn ->
+        let%lwt () =
+          Lwt_io.printlf "Client %s disconnected with: %s" client_sock_addr
+            (Printexc.to_string exn)
+        in
+        Lwt.return ()
+  end
 
 let run_server ip =
   let server () =
