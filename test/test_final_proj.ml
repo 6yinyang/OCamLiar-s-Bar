@@ -373,7 +373,19 @@ let test_init_game _ =
     (List.length (current_deck game))
     ~printer:string_of_int
 
-let game_suite = "GameTests" >::: [ "test_init_game" >:: test_init_game ]
+(* Test invalid initialization *)
+let test_init_game_invalid _ =
+  assert_raises (Failure "At least 2 players required") (fun () -> init_game 1);
+  assert_raises (Failure "At least 2 players required") (fun () -> init_game 0);
+  assert_raises (Failure "At least 2 players required") (fun () ->
+      init_game (-1))
+
+let game_suite =
+  "GameTests"
+  >::: [
+         "test_init_game" >:: test_init_game;
+         "test_init_game_invalid" >:: test_init_game_invalid;
+       ]
 
 let suite =
   "All Final Project Tests"

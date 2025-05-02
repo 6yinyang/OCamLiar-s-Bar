@@ -1,4 +1,5 @@
 (* WIP rebuild of networking using recently learned Lwt module *)
+type client = string * (Lwt_io.input_channel * Lwt_io.output_channel)
 
 (* TODO: add or remove states as needed *)
 type game_state =
@@ -16,7 +17,7 @@ type game_state =
   | GameEnd (* Only 1 player alive, game is over *)
 
 let server_port = 6969
-let clients = ref []
+let clients : client list ref = ref []
 
 let get_outbound_ip () =
   let dummy_sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in

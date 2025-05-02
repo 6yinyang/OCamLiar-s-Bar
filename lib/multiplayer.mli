@@ -5,8 +5,11 @@ type game_state
     client's input. The state of the game must be consistent with the current
     state of game logic. *)
 
-val clients : (string * (Lwt_io.input_channel * Lwt_io.output_channel)) list ref
-(** The association list of (name, (input channel, output channel)) *)
+type client = string * (Lwt_io.input_channel * Lwt_io.output_channel)
+(** A connected client is a username plus its input/output channels. *)
+
+val clients : client list ref
+(** The current list of connected clients. *)
 
 val get_outbound_ip : unit -> string
 (** Returns the IP used to connect to the server *)

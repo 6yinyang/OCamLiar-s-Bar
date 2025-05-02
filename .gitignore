@@ -1,5 +1,6 @@
 _build/
 _opam/
+_coverage/
 client/client.cmi
 client/client.cmo
 server/server.cmi
