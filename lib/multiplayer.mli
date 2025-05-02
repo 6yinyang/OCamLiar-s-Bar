@@ -22,8 +22,8 @@ val client_handler :
 
     Raises: Failure if there are no empty spots left in the server *)
 
-val run_server : string -> 'a
+val run_server : string -> ?port:int -> unit -> 'a
 (** [run_server ip] starts the server on the IPv4 address [ip] *)
 
-val run_client : string -> unit
+val run_client : string -> string -> ?port:int -> unit -> unit
 (** [run_client ip] creates a client that connects to an IPv4 address [ip] *)

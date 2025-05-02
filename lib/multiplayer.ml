@@ -1,17 +1,20 @@
-(* WIP rebuild of networking using recently learned Lwt module *)
-
 (* TODO: add or remove states as needed *)
 type game_state =
   | Waiting (* Waiting for players to join *)
-  | Starting (* Starting the game, dealing cards, etc. *)
-  | TurnAction
-  (* Player is picking which cards to put on the table or accusing. *)
-  (* TODO: clear/flush client input when server is not ready to accept it to avoid bugs *)
-  | TurnEnd (* Player put down cards or accused someone *)
-  | RouletteAction (* Player is playing Roulette *)
-  | RouletteEnd (* Player played Roulette and either survived or died *)
+  (* Start game, deal cards, etc. *)
+  | PlacingCards (* Waiting for initial player to make a move *)
+  (* TODO: clear/flush client input when server is not ready to accept it to
+     avoid bugs *)
+  | DecidingAction
+    (* Next player prompted if they want to accuse or not. If yes, move to
+       Accusation. If no, move to PlacingCards *)
+  | Accusation (* Next player decides to call liar *)
+  | RouletteAction
+    (* Player is playing Roulette. Move to Resetting after player plays
+       (implement type anything to shoot for dramatic effect?). Move to GameEnd
+       if only 1 player alive *)
   | Resetting
-  (* After all cards are played or Roulette is played, redeal cards and reselect
+  (* After all cards are played or RouletteAction, redeal cards and reselect
      table card *)
   | GameEnd (* Only 1 player alive, game is over *)
 
@@ -108,26 +111,28 @@ let client_handler client_socket_address (client_in, client_out) =
         Lwt.return ()
   end
 
-let run_server ip =
+let run_server ip ?(port = server_port) () =
   let server () =
-    let%lwt () =
-      Lwt_io.printlf "I am the server running on %s:%d" ip server_port
-    in
+    let%lwt () = Lwt_io.printlf "I am the server running on %s:%d" ip port in
     let%lwt running_server =
       Lwt_io.establish_server_with_client_address
-        (Unix.ADDR_INET (Unix.inet_addr_of_string ip, server_port))
+        (Unix.ADDR_INET (Unix.inet_addr_of_string ip, port))
         client_handler
     in
     fst (Lwt.wait ())
   in
   Lwt_main.run (server ())
 
-let run_client ip =
+let run_client (name : string) ip ?(port = server_port) () =
   let client () =
     let%lwt () = Lwt_io.printlf "I am a client." in
     let%lwt server_in, server_out =
-      Lwt_io.open_connection
-        (Unix.ADDR_INET (Unix.inet_addr_of_string ip, server_port))
+      try%lwt
+        Lwt_io.open_connection
+          (Unix.ADDR_INET (Unix.inet_addr_of_string ip, port))
+      with Unix.Unix_error _ ->
+        Printf.printf "Something went wrong while connecting\n%!";
+        exit 1
     in
     let%lwt () = Lwt_io.printl "Enter your username:" in
     let%lwt name = Lwt_io.read_line Lwt_io.stdin in

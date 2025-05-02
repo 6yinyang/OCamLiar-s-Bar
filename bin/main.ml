@@ -228,59 +228,84 @@ let () =
     ignore (read_line ())
   in
 
-  if Array.length Sys.argv = 3 then begin
-    if Sys.argv.(1) = "client" then begin
-      let _ =
-        try Unix.inet_addr_of_string Sys.argv.(2)
-        with Failure _ ->
-          Printf.printf "Argument 2: Invalid IP\n";
-          exit 0
-      in
-      run_client Sys.argv.(2)
-    end
-    else if Sys.argv.(1) = "server" then begin
-      let _ =
-        try Unix.inet_addr_of_string Sys.argv.(2)
-        with Failure _ ->
-          Printf.printf "Argument 2: Invalid IP\n";
-          exit 0
-      in
-      run_server Sys.argv.(2)
-    end
-    else if Sys.argv.(1) = "game_demo" then begin
-      let num_players =
-        try int_of_string Sys.argv.(2)
-        with Failure _ ->
-          Printf.printf
-            "Error: Expects 1 command-line argument for # of players.\n";
-          exit 0
-      in
-      if num_players < 2 || num_players > 4 then begin
-        Printf.printf "Error: Game can only start with 2-4 players.\n";
-        exit 0
-      end
-      else start_game num_players
-    end
-    else
+  if Array.length Sys.argv >= 2 then
+    if Sys.argv.(1) = "client" then
+      if Array.length Sys.argv = 4 then
+        let name = Sys.argv.(2) in
+        let _ =
+          try Unix.inet_addr_of_string Sys.argv.(3)
+          with Failure _ ->
+            Printf.printf "Argument 3: Invalid IP\n";
+            exit 1
+        in
+        run_client name Sys.argv.(3) ()
+      else if Array.length Sys.argv = 5 then
+        let name = Sys.argv.(2) in
+        let _ =
+          try Unix.inet_addr_of_string Sys.argv.(3)
+          with Failure _ ->
+            Printf.printf "Argument 3: Invalid IP\n";
+            exit 1
+        in
+        let port =
+          try int_of_string Sys.argv.(4)
+          with Failure _ ->
+            Printf.printf "Argument 4: Invalid port\n";
+            exit 1
+        in
+        if port > 65535 || port < 0 then (
+          Printf.printf "Argument 4: Invalid port\n";
+          exit 1)
+        else run_client name Sys.argv.(3) ~port ()
+      else (
+        Printf.printf
+          "Missing or extra argument(s). Usage: client <name> <ip> [port]";
+        exit 1)
+    else if Sys.argv.(1) = "server" then (
+      if Array.length Sys.argv = 2 then run_server (get_outbound_ip ()) ()
+      else if Array.length Sys.argv = 3 then
+        let _ =
+          try Unix.inet_addr_of_string Sys.argv.(2)
+          with Failure _ ->
+            Printf.printf "Argument 2: Invalid IP\n";
+            exit 1
+        in
+        run_server Sys.argv.(2) ()
+      else if Array.length Sys.argv = 4 then
+        let _ =
+          try Unix.inet_addr_of_string Sys.argv.(2)
+          with Failure _ ->
+            Printf.printf "Argument 2: Invalid IP\n";
+            exit 1
+        in
+        let port =
+          try int_of_string Sys.argv.(4)
+          with Failure _ ->
+            Printf.printf "Argument 4: Invalid port\n";
+            exit 1
+        in
+        if port > 65535 || port < 0 then (
+          Printf.printf "Argument 4: Invalid port\n";
+          exit 1)
+        else run_server Sys.argv.(2) ~port ())
+    else (
       Printf.printf
-        "Argument 1: unknown command, try 'client <ip>' or 'server [ip]' or \
-         'game_demo [player_count]'.\n";
-    exit 0
-  end
-  else if Array.length Sys.argv = 2 then
-    if Sys.argv.(1) = "server" then run_server (get_outbound_ip ())
-    else if Sys.argv.(1) = "game_demo" then begin
-      Printf.printf "No player count argument found, defaulting to 4 players.\n";
-      start_game 4
-    end
-    else begin
-      Printf.printf
-        "Argument 1: unknown command, try 'client <ip>' or 'server [ip]' or \
-         'game_demo [player_count]'.\n";
-      exit 0
-    end
-  else
+        "Missing or extra argument(s). Usage: client <name> <ip> [port]";
+      exit 1)
+  else if Sys.argv.(1) = "game_demo" then
+    let num_players =
+      try int_of_string Sys.argv.(2)
+      with Failure _ ->
+        Printf.printf
+          "Error: Expects 1 command-line argument for # of players.\n";
+        exit 1
+    in
+    if num_players < 2 || num_players > 4 then (
+      Printf.printf "Error: Game can only start with 2-4 players.\n";
+      exit 1)
+    else start_game num_players
+  else (
     Printf.printf
-      "Invalid number of arguments: try 'client <ip>' or 'server [ip]' or \
-       'game_demo [player_count]'.\n";
-  exit 0
+      "Argument 1: unknown command, try 'client <name> <ip> [port]' or 'server \
+       [ip] [port]' or 'game_demo [player_count]'.\n";
+    exit 1)
