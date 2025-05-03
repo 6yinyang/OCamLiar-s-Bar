@@ -93,7 +93,9 @@ let client_handler sock_addr (client_in, client_out) =
     return_unit
   else if List.length !clients >= 4 then
     (* too many players *)
-    write_line client_out "Error: server full." >>= fun () -> flush client_out
+    let%lwt () = write_line client_out "Error: server full." in
+    let%lwt () = flush client_out in
+    Lwt_io.printlf "Client %s closed: Server full" peer
   else
     let new_client =
       {
@@ -105,13 +107,36 @@ let client_handler sock_addr (client_in, client_out) =
     in
     clients := new_client :: !clients;
 
-    (* announce the join *)
-    let welcome = Printf.sprintf "%s joined the game" name in
-    broadcast_message welcome >>= fun () ->
-    let you_are =
-      Printf.sprintf "You are player #%d (%s)" (List.length !clients) name
-    in
-    write_line client_out you_are >>= fun () -> flush client_out
+    try%lwt
+      (* announce the join *)
+      let%lwt () =
+        broadcast_message (Printf.sprintf "%s joined the game" name)
+      in
+      let%lwt () =
+        write_line client_out
+          (Printf.sprintf "You are player #%d (%s)" (List.length !clients) name)
+      in
+      let%lwt () = flush client_out in
+
+      let rec comm_loop () =
+        let%lwt msg = Lwt_io.read_line client_in in
+        let%lwt () = Lwt_io.printlf "Received message from %s: %s" peer msg in
+        let%lwt () = broadcast_message (Printf.sprintf "[%s] %s" name msg) in
+        let%lwt () = Lwt_io.flush client_out in
+        comm_loop ()
+      in
+      comm_loop ()
+    with
+    | End_of_file ->
+        let%lwt () = Lwt_io.printlf "Client %s closed with EOF" peer in
+        remove_client sock_addr;
+        Lwt.return ()
+    | exn ->
+        let%lwt () =
+          Lwt_io.printlf "Client %s disconnected with: %s" peer
+            (Printexc.to_string exn)
+        in
+        Lwt.return ()
 
 let run_server ip ?(port = server_port) () =
   let serve () =
@@ -140,10 +165,62 @@ let run_client (name : string) ip ?(port = server_port) () =
         Printf.printf "Something went wrong while connecting\n%!";
         exit 1
     in
-    let%lwt () = Lwt_io.fprintlf server_out "%s\n" name in
-    let%lwt () = Lwt_io.flush server_out in
-    Lwt_io.printlf "Connected as %s." name >>= fun () ->
-    let%lwt resp = Lwt_io.read_line server_in in
-    Lwt_io.printlf "Server says: %s" resp
+
+    try%lwt
+      let%lwt () = Lwt_io.fprintlf server_out "%s" name in
+      let%lwt () = Lwt_io.flush server_out in
+
+      Lwt_io.printlf "Connected as %s." name >>= fun () ->
+      let rec loop () =
+        let client_promise =
+          let%lwt msg = Lwt_io.read_line Lwt_io.stdin in
+          let%lwt () = Lwt_io.fprintlf server_out "%s" msg in
+          let%lwt () = Lwt_io.flush server_out in
+          Lwt.return msg
+        in
+
+        let server_promise =
+          try%lwt
+            let%lwt server_response = Lwt_io.read_line server_in in
+            Lwt.return (Some server_response)
+          with
+          | End_of_file ->
+              let%lwt () =
+                Lwt_io.printl "Server closed or terminated connection"
+              in
+              Lwt.return None
+          | exn ->
+              let%lwt () =
+                Lwt_io.printlf "Something went wrong: %s"
+                  (Printexc.to_string exn)
+              in
+              Lwt.return None
+        in
+        let%lwt result =
+          Lwt.choose
+            [
+              (let%lwt msg = client_promise in
+               Lwt.return (`User msg));
+              (let%lwt msg = server_promise in
+               Lwt.return (`Server msg));
+            ]
+        in
+        match result with
+        | `Server None -> Lwt.return ()
+        | `Server (Some msg) ->
+            let%lwt () = Lwt_io.printlf "%s" msg in
+            loop ()
+        | `User msg -> loop ()
+      in
+      loop ()
+    with
+    | End_of_file ->
+        let%lwt () = Lwt_io.printlf "Server closed or terminated connection" in
+        Lwt.return ()
+    | e ->
+        let%lwt () =
+          Lwt_io.printlf "Something went wrong: %s" (Printexc.to_string e)
+        in
+        Lwt.return ()
   in
   Lwt_main.run (client ())
