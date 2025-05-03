@@ -124,8 +124,8 @@ let () =
     Printf.printf "Initializing game with %i players.\n" num_players;
 
     let game = init_game num_players in
-    let current_table = ref (table_card game) in
-    let players_arr = Array.of_list (players game) in
+    let current_table = ref (get_table_card game) in
+    let players_arr = Array.of_list (get_players game) in
 
     let rec game_loop current_index =
       let alive_players =
@@ -133,13 +133,12 @@ let () =
       in
       if List.length alive_players <= 1 then begin
         Printf.printf "\nGame over! ";
-        (match alive_players with
+        match alive_players with
         | [ winner ] -> Printf.printf "Player %i wins!\n" (winner.id + 1)
         | [] ->
             Printf.printf
               "No winners, all players eliminated (this should never happen).\n"
-        | _ -> ());
-        ()
+        | _ -> ()
       end
       else begin
         let current_table_str =
@@ -293,17 +292,22 @@ let () =
           "Missing or extra argument(s). Usage: client <name> <ip> [port]\n";
         exit 1)
     else if Sys.argv.(1) = "game_demo" then
-      let num_players =
-        try int_of_string Sys.argv.(2)
-        with Failure _ ->
-          Printf.printf
-            "Error: Expects 1 command-line argument for # of players.\n";
-          exit 1
-      in
-      if num_players < 2 || num_players > 4 then (
-        Printf.printf "Error: Game can only start with 2-4 players.\n";
+      if Array.length Sys.argv = 2 then start_game 4
+      else if Array.length Sys.argv = 3 then
+        let num_players =
+          try int_of_string Sys.argv.(2)
+          with Failure _ ->
+            Printf.printf "Usage: game_demo [player_count].\n";
+            exit 1
+        in
+        if num_players < 2 || num_players > 4 then (
+          Printf.printf "Error: Game can only start with 2-4 players.\n";
+          exit 1)
+        else start_game num_players
+      else (
+        Printf.printf
+          "Missing or extra argument(s). Usage: game_demo [player_count]\n";
         exit 1)
-      else start_game num_players
     else (
       Printf.printf
         "Argument 1: unknown command, try 'client <name> <ip> [port]' or \

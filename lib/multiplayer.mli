@@ -8,9 +8,7 @@ type client = {
   input : input_channel;
   output : output_channel;
 }
-
-type game_state
-(** The various states a game can be in. *)
+(**  *)
 
 val server_port : int
 (** The default port the server listens on. *)

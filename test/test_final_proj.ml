@@ -363,14 +363,14 @@ let player_suite =
 let test_init_game _ =
   let num_players = 4 in
   let game = init_game num_players in
-  assert_equal 4 (List.length (players game)) ~printer:string_of_int;
+  assert_equal 4 (List.length (get_players game)) ~printer:string_of_int;
   List.iter
     (fun player ->
       assert_equal 5 (List.length player.hand) ~printer:string_of_int)
-    (players game);
+    (get_players game);
   let expected_remaining = 20 - (num_players * 5) in
   assert_equal expected_remaining
-    (List.length (current_deck game))
+    (List.length (get_curr_deck game))
     ~printer:string_of_int
 
 (* Test invalid initialization *)
@@ -387,21 +387,21 @@ let test_init_game_too_many _ =
 let test_init_game_valid_two _ =
   let g = init_game 2 in
   (* should return a game with exactly 2 players *)
-  assert_equal 2 (List.length (players g))
+  assert_equal 2 (List.length (get_players g))
 
 let test_init_game_valid_three _ =
   let g = init_game 3 in
   (* should return a game with exactly 2 players *)
-  assert_equal 3 (List.length (players g))
+  assert_equal 3 (List.length (get_players g))
 
 let test_init_game_valid_four _ =
   let g = init_game 4 in
   (* should return a game with exactly 2 players *)
-  assert_equal 4 (List.length (players g))
+  assert_equal 4 (List.length (get_players g))
 
 (* Test that table_card accessor only ever returns Ace, King or Queen *)
 let test_table_card_accessor _ =
-  let c = table_card (init_game 3) in
+  let c = get_table_card (init_game 3) in
   assert_bool "table_card must be Ace, King, or Queen"
     (match c with
     | Ace | King | Queen -> true)
@@ -410,15 +410,15 @@ let test_table_card_accessor _ =
 let test_accessors_consistency _ =
   let num = 4 in
   let game = init_game num in
-  let ps = players game in
+  let ps = get_players game in
   assert_equal num (List.length ps) ~printer:string_of_int;
-  let rem = current_deck game in
+  let rem = get_curr_deck game in
   assert_equal (20 - (num * 5)) (List.length rem) ~printer:string_of_int
 
 (* Test print_game_state runs without raising *)
 let test_print_game_state_runs _ =
   let game = init_game 2 in
-  print_game_state game
+  print_game_status game
 
 let game_suite =
   "GameTests"

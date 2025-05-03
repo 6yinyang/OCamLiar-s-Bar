@@ -2,6 +2,7 @@ open Unix
 open Lwt
 open Lwt.Infix
 open Lwt_io
+open Game
 
 type client = {
   address : Unix.sockaddr;
@@ -9,26 +10,6 @@ type client = {
   input : input_channel;
   output : output_channel;
 }
-
-(* TODO: add or remove states as needed *)
-type game_state =
-  | Waiting (* Waiting for players to join *)
-  (* Start game, deal cards, etc. *)
-  | PlacingCards (* Waiting for initial player to make a move *)
-  (* TODO: clear/flush client input when server is not ready to accept it to
-     avoid bugs *)
-  | DecidingAction
-    (* Next player prompted if they want to accuse or not. If yes, move to
-       Accusation. If no, move to PlacingCards *)
-  | Accusation (* Next player decides to call liar *)
-  | RouletteAction
-    (* Player is playing Roulette. Move to Resetting after player plays
-       (implement type anything to shoot for dramatic effect?). Move to GameEnd
-       if only 1 player alive *)
-  | Resetting
-  (* After all cards are played or RouletteAction, redeal cards and reselect
-     table card *)
-  | GameEnd (* Only 1 player alive, game is over *)
 
 let server_port = 6969
 let clients = ref []
