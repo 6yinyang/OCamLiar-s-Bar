@@ -374,12 +374,30 @@ let test_init_game _ =
     ~printer:string_of_int
 
 (* Test invalid initialization *)
-let test_init_game_invalid _ =
-  let msg = "Number of players must be between 2 and 4" in
-  assert_raises (Failure msg) (fun () -> init_game 1);
-  assert_raises (Failure msg) (fun () -> init_game 0);
-  assert_raises (Failure msg) (fun () -> init_game (-1));
+let msg = "Number of players must be between 2 and 4"
+let test_init_game_zero _ = assert_raises (Failure msg) (fun () -> init_game 0)
+let test_init_game_one _ = assert_raises (Failure msg) (fun () -> init_game 1)
+
+let test_init_game_negative _ =
+  assert_raises (Failure msg) (fun () -> init_game (-1))
+
+let test_init_game_too_many _ =
   assert_raises (Failure msg) (fun () -> init_game 5)
+
+let test_init_game_valid_two _ =
+  let g = init_game 2 in
+  (* should return a game with exactly 2 players *)
+  assert_equal 2 (List.length (players g))
+
+let test_init_game_valid_three _ =
+  let g = init_game 3 in
+  (* should return a game with exactly 2 players *)
+  assert_equal 3 (List.length (players g))
+
+let test_init_game_valid_four _ =
+  let g = init_game 4 in
+  (* should return a game with exactly 2 players *)
+  assert_equal 4 (List.length (players g))
 
 (* Test that table_card accessor only ever returns Ace, King or Queen *)
 let test_table_card_accessor _ =
@@ -406,7 +424,13 @@ let game_suite =
   "GameTests"
   >::: [
          "test_init_game" >:: test_init_game;
-         "test_init_game_invalid" >:: test_init_game_invalid;
+         "zero_players" >:: test_init_game_zero;
+         "one_player" >:: test_init_game_one;
+         "negative_players" >:: test_init_game_negative;
+         "too_many_players" >:: test_init_game_too_many;
+         "valid_two_players" >:: test_init_game_valid_two;
+         "valid_three_players" >:: test_init_game_valid_three;
+         "valid_four_players" >:: test_init_game_valid_four;
          "test_table_card_accessor" >:: test_table_card_accessor;
          "test_accessors_consistency" >:: test_accessors_consistency;
          "test_print_game_state_runs" >:: test_print_game_state_runs;

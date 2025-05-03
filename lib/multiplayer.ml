@@ -4,6 +4,7 @@ open Lwt.Infix
 open Lwt_io
 
 type client = {
+  address : Unix.sockaddr;
   username : string;
   input : input_channel;
   output : output_channel;
@@ -49,7 +50,7 @@ let get_outbound_ip () =
 
 let string_of_sockaddr = function
   | Unix.ADDR_UNIX s -> s
-  | ADDR_INET (ip, port) ->
+  | Unix.ADDR_INET (ip, port) ->
       Printf.sprintf "%s:%d" (Unix.string_of_inet_addr ip) port
 
 let broadcast_message ?exclude message =
@@ -125,7 +126,8 @@ let run_server ip ?(port = server_port) () =
 
 let run_client (name : string) ip ?(port = server_port) () =
   let client () =
-    Lwt_io.printlf "Client starting..." >>= fun () ->
+    let%lwt () = printlf "Starting client for user '%s'." username in
+    let addr = ADDR_INET (inet_addr_of_string ip_address, port) in
     let%lwt server_in, server_out =
       try%lwt
         Lwt_io.open_connection
