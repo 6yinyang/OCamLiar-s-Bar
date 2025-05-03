@@ -56,18 +56,18 @@ let string_of_sockaddr = function
 let broadcast_message ?exclude message =
   Lwt_list.iter_p
     (fun c ->
-      if Some c.username = exclude then return_unit
+      if Some c.address = exclude then return_unit
       else
         Lwt.catch
           (fun () -> write_line c.output message >>= fun () -> flush c.output)
           (fun _ -> return_unit))
     !clients
 
+let remove_client address =
+  clients := List.filter (fun c -> c.address != address) !clients
+
 (** Helper function to count how many clients/players are connected (max 4
     players) *)
-let remove_client username =
-  clients := List.filter (fun c -> c.username <> username) !clients
-
 let rec count_players ?(count = 0) (lst : 'a list) =
   match lst with
   | [] -> count
@@ -96,7 +96,12 @@ let client_handler sock_addr (client_in, client_out) =
     write_line client_out "Error: server full." >>= fun () -> flush client_out
   else
     let new_client =
-      { username = name; input = client_in; output = client_out }
+      {
+        address = sock_addr;
+        username = name;
+        input = client_in;
+        output = client_out;
+      }
     in
     clients := new_client :: !clients;
 
@@ -126,8 +131,7 @@ let run_server ip ?(port = server_port) () =
 
 let run_client (name : string) ip ?(port = server_port) () =
   let client () =
-    let%lwt () = printlf "Starting client for user '%s'." username in
-    let addr = ADDR_INET (inet_addr_of_string ip_address, port) in
+    let%lwt () = printlf "Starting client for user '%s'." name in
     let%lwt server_in, server_out =
       try%lwt
         Lwt_io.open_connection

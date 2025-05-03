@@ -5,19 +5,12 @@ open Lwt_io
 type client = {
   address : sockaddr;
   username : string;
+  input : input_channel;
   output : output_channel;
 }
 
+type game_state
 (** The various states a game can be in. *)
-type game_state =
-  | Waiting  (** Waiting for players to join. *)
-  | Starting  (** Starting the game, dealing cards, etc. *)
-  | TurnAction  (** Player is picking cards or accusing. *)
-  | TurnEnd  (** Player has acted; wrap up turn. *)
-  | RouletteAction  (** Player is playing Roulette. *)
-  | RouletteEnd  (** Roulette round finished. *)
-  | Resetting  (** Redeal cards, select new table card. *)
-  | GameEnd  (** Only one player remains; game over. *)
 
 val server_port : int
 (** The default port the server listens on. *)
@@ -46,11 +39,12 @@ val client_handler : sockaddr -> input_channel * output_channel -> unit Lwt.t
 (** Handle a newly connected client. The first argument is the peer’s sockaddr;
     the second is their input/output channels. *)
 
-val run_server : ip_address:string -> port:int -> unit
-(** Start the server: bind to [ip_address]:[port] and begin accepting clients.
-    This call does not return until the server exits (via exception or
-    shutdown). *)
+val run_server : string -> ?port:int -> unit -> unit
+(** [run_server ip ?port] starts the server on the IPv4 address [ip] and
+    optional [port] to begin accepting clients. This call does not return until
+    the server exits (via exception or shutdown). *)
 
-val run_client : ip_address:string -> port:int -> username:string -> unit
-(** Connect as a client to [ip_address]:[port] under the given [username]. This
-    call does not return until the client disconnects. *)
+val run_client : string -> string -> ?port:int -> unit -> unit
+(** [run_client name ip ?port] creates a client named [name] that connects to an
+    IPv4 address [ip] and optional [port]. This call does not return until the
+    client disconnects. *)
