@@ -37,12 +37,12 @@ let card_suite =
        ]
 
 let test_roulette_single_bullet _ =
-  let roulette = Roulette.create () in
+  let roulette = create () in
   (* Shoots 6 times and counts bullets *)
   let rec count_bullets n acc =
     if n <= 0 then acc
     else
-      let fired = Roulette.pull_trigger roulette in
+      let fired = pull_trigger roulette in
       let new_acc = if fired then acc + 1 else acc in
       count_bullets (n - 1) new_acc
   in
@@ -50,18 +50,18 @@ let test_roulette_single_bullet _ =
   assert_equal 1 bullet_count
 
 let test_roulette_probability _ =
-  let roulette = Roulette.create () in
+  let roulette = create () in
 
   (* Check initial probability to be 1/6 *)
-  let initial_prob = Roulette.current_probability roulette in
+  let initial_prob = current_probability roulette in
   assert_equal true (abs_float (initial_prob -. (1.0 /. 6.0)) < 0.001);
 
   (* Pull trigger and check probability changes *)
   let rec check_probability_changes i =
     if i > 3 then ()
     else begin
-      let _ = Roulette.pull_trigger roulette in
-      let new_prob = Roulette.current_probability roulette in
+      let _ = pull_trigger roulette in
+      let new_prob = current_probability roulette in
 
       (* If we haven't reached the 6th chamber, check the probability *)
       if i < 6 then
@@ -75,21 +75,21 @@ let test_roulette_probability _ =
   check_probability_changes 1
 
 let test_roulette_reset _ =
-  let roulette = Roulette.create () in
+  let roulette = create () in
 
   (* Pull the trigger three times *)
   let rec pull_n_times n =
     if n <= 0 then ()
     else begin
-      ignore (Roulette.pull_trigger roulette);
+      ignore (pull_trigger roulette);
       pull_n_times (n - 1)
     end
   in
   pull_n_times 3;
 
-  (* Reset the roulette *) Roulette.reset roulette;
+  (* Reset the roulette *) reset roulette;
 
-  let prob_after_reset = Roulette.current_probability roulette in
+  let prob_after_reset = current_probability roulette in
   assert_bool "Probability after reset should be 1/6"
     (abs_float (prob_after_reset -. (1.0 /. 6.0)) < 0.001)
 
@@ -140,12 +140,12 @@ let card_suite =
        ]
 
 let test_roulette_single_bullet _ =
-  let roulette = Roulette.create () in
+  let roulette = create () in
   (*Shoots 6 times and counts bullets*)
   let rec count_bullets n acc =
     if n <= 0 then acc
     else
-      let fired = Roulette.pull_trigger roulette in
+      let fired = pull_trigger roulette in
       let new_acc = if fired then acc + 1 else acc in
       count_bullets (n - 1) new_acc
   in
@@ -153,18 +153,18 @@ let test_roulette_single_bullet _ =
   assert_equal 1 bullet_count
 
 let test_roulette_probability _ =
-  let roulette = Roulette.create () in
+  let roulette = create () in
 
   (* Check initial probability to be 1/6*)
-  let initial_prob = Roulette.current_probability roulette in
+  let initial_prob = current_probability roulette in
   assert_equal true (abs_float (initial_prob -. (1.0 /. 6.0)) < 0.001);
 
   (* Pull trigger and check probability changes *)
   let rec check_probability_changes i =
     if i > 3 then ()
     else begin
-      let _ = Roulette.pull_trigger roulette in
-      let new_prob = Roulette.current_probability roulette in
+      let _ = pull_trigger roulette in
+      let new_prob = current_probability roulette in
 
       (* If we haven't reached the 6th chamber, check the probability *)
       if i < 6 then
@@ -178,21 +178,21 @@ let test_roulette_probability _ =
   check_probability_changes 1
 
 let test_roulette_reset _ =
-  let roulette = Roulette.create () in
+  let roulette = create () in
 
   (* Pull the trigger three times *)
   let rec pull_n_times n =
     if n <= 0 then ()
     else begin
-      ignore (Roulette.pull_trigger roulette);
+      ignore (pull_trigger roulette);
       pull_n_times (n - 1)
     end
   in
   pull_n_times 3;
 
-  (* Reset the roulette *) Roulette.reset roulette;
+  (* Reset the roulette *) reset roulette;
 
-  let prob_after_reset = Roulette.current_probability roulette in
+  let prob_after_reset = current_probability roulette in
   assert_bool "Probability after reset should be 1/6"
     (abs_float (prob_after_reset -. (1.0 /. 6.0)) < 0.001)
 
@@ -404,7 +404,8 @@ let test_table_card_accessor _ =
   let c = get_table_card (init_game 3) in
   assert_bool "table_card must be Ace, King, or Queen"
     (match c with
-    | Ace | King | Queen -> true)
+    | Ace | King | Queen -> true
+    | Joker -> false)
 
 (* Test that current_deck and players accessors match the underlying record *)
 let test_accessors_consistency _ =

@@ -1,5 +1,8 @@
-type t
-(** Types of cards in Liar's Bar *)
+type t =
+  | Ace
+  | King
+  | Queen
+  | Joker  (** Types of cards in Liar's Bar *)
 
 val string_of_card : t -> string
 (**  *)
