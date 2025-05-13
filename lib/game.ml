@@ -33,7 +33,10 @@ type player = {
   mutable roulette : Roulette.t;
 }
 
-type table_card = Card.t
+type table_card =
+  | Ace
+  | King
+  | Queen
 
 type t = {
   mutable curr_game_state : game_state;
@@ -61,10 +64,6 @@ let get_players game = game.players
 let get_table_card game = game.table_card
 let get_curr_deck game = game.deck
 let get_curr_player game = game.current_player
-
-let remove_cards game pid card =
-  let player = List.find (fun p -> p.id = pid) game.players in
-  player.hand <- List.filter (fun c -> c <> card) player.hand
 
 let rec next_player game =
   try
@@ -102,23 +101,12 @@ let init_game num_players =
       curr_game_state = Static;
     }
 
-let reset_round game =
-  let survivors = List.filter (fun p -> p.alive) game.players in
-  let num_survivors = List.length survivors in
-  let new_deck = Card.shuffle Card.full_deck in
-  let new_hands, remaining_deck = Card.deal_cards new_deck 5 num_survivors in
-  List.iter2 (fun p h -> p.hand <- h) survivors new_hands;
-  game.deck <- remaining_deck;
-  game.table_card <- random_table_card ();
-  ()
-
 let print_game_status game =
   let table_str =
     match game.table_card with
     | Ace -> "Ace"
     | King -> "King"
     | Queen -> "Queen"
-    | _ -> failwith "Unreachable: Joker"
   in
   Printf.printf "Table Card: %s\n\n" table_str;
   Printf.printf "Player Hands:\n";

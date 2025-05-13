@@ -20,8 +20,10 @@ type player = {
 }
 (**  *)
 
-type table_card = Card.t
-(**  *)
+type table_card =
+  | Ace
+  | King
+  | Queen  (**  *)
 
 type t
 (**  *)
@@ -57,8 +59,6 @@ val get_curr_deck : t -> Card.t list
 val get_curr_player : t -> player
 (** [get_curr_player game] returns the current player of [game] *)
 
-val remove_cards : t -> int -> Card.t -> unit
-
 val random_table_card : unit -> table_card
 (** [random_table_card ()] returns a random table card *)
 
@@ -72,8 +72,6 @@ val next_player : t -> player
 
 val init_game : int -> t
 (**  *)
-
-val reset_round : t -> unit
 
 val print_game_status : t -> unit
 (**  *)
