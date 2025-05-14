@@ -1,12 +1,14 @@
 open Unix
 open Lwt
 open Lwt_io
+open Player
 
 type client = {
-  address : sockaddr;
+  address : Unix.sockaddr;
   username : string;
   input : input_channel;
   output : output_channel;
+  player : player;
 }
 (**  *)
 

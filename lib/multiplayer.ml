@@ -3,16 +3,20 @@ open Lwt
 open Lwt.Infix
 open Lwt_io
 open Game
+open Player
 
 type client = {
   address : Unix.sockaddr;
   username : string;
   input : input_channel;
   output : output_channel;
+  player : player;
 }
 
 let server_port = 6969
 let clients = ref []
+let turn = ref 0
+let state = ref Static
 
 let get_outbound_ip () =
   let dummy_sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
@@ -84,6 +88,7 @@ let client_handler sock_addr (client_in, client_out) =
         username = name;
         input = client_in;
         output = client_out;
+        player = create (List.length !clients + 1) name;
       }
     in
     clients := new_client :: !clients;

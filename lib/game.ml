@@ -1,5 +1,6 @@
 open Card
 open Roulette
+open Player
 
 let () = Random.self_init ()
 
@@ -26,19 +27,12 @@ type game_state =
      table card *)
   | GameEnd (* Only 1 player alive, game is over *)
 
-type player = {
-  id : int;
-  mutable hand : Card.t list;
-  mutable alive : bool;
-  mutable roulette : Roulette.t;
-}
-
 type table_card =
   | Ace
   | King
   | Queen
 
-type t = {
+type game = {
   mutable curr_game_state : game_state;
   mutable players : player list;
   mutable table_card : table_card;
@@ -67,14 +61,14 @@ let get_curr_player game = game.current_player
 
 let rec next_player game =
   try
-    let next_id = (game.current_player.id + 1) mod 4 in
-    try List.find (fun x -> x.id = next_id && x.alive) game.players
+    let next_id = (get_id game.current_player + 1) mod 4 in
+    try List.find (fun x -> get_id x = next_id && is_alive x) game.players
     with Not_found -> (
       let next_id = (next_id + 1) mod 4 in
-      try List.find (fun x -> x.id = next_id && x.alive) game.players
+      try List.find (fun x -> get_id x = next_id && is_alive x) game.players
       with Not_found -> (
         let next_id = (next_id + 1) mod 4 in
-        try List.find (fun x -> x.id = next_id && x.alive) game.players
+        try List.find (fun x -> get_id x = next_id && is_alive x) game.players
         with Not_found -> game.current_player))
   with Failure _ ->
     Printf.printf "Error searching for next player: no players left";
@@ -89,7 +83,9 @@ let init_game num_players =
     let players =
       List.mapi
         (fun i hand ->
-          { id = i; hand; alive = true; roulette = Roulette.create () })
+          let player = create i "" in
+          Player.set_hand player hand;
+          player)
         hands
     in
     let tbl_card = random_table_card () in
@@ -113,8 +109,8 @@ let print_game_status game =
   List.iter
     (fun player ->
       let hand_str =
-        String.concat "; " (List.map Card.string_of_card player.hand)
+        String.concat "; " (List.map Card.string_of_card (get_hand player))
       in
-      Printf.printf "Player %i: hand = [%s]\n" player.id hand_str)
+      Printf.printf "Player %i: hand = [%s]\n" (get_id player) hand_str)
     game.players;
   Printf.printf "\nRemaining deck: %i cards\n" (List.length game.deck)
