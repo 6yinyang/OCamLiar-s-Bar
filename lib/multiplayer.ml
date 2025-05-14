@@ -15,8 +15,9 @@ type client = {
 
 let server_port = 6969
 let clients = ref []
+let id = ref 0
 let turn = ref 0
-let state = ref Static
+let game = ref empty_game
 
 let get_outbound_ip () =
   let dummy_sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
@@ -76,11 +77,17 @@ let client_handler sock_addr (client_in, client_out) =
   if name = "" then
     (* client disconnected immediately *)
     return_unit
-  else if List.length !clients >= 4 then
+  else if
+    List.length !clients >= 4
+    || Game.get_game_state !game <> Waiting
+       && Game.get_game_state !game <> Starting
+  then
     (* too many players *)
-    let%lwt () = write_line client_out "Error: server full." in
+    let%lwt () =
+      write_line client_out "Error: server full/game already started."
+    in
     let%lwt () = flush client_out in
-    Lwt_io.printlf "Client %s closed: Server full" peer
+    Lwt_io.printlf "Client %s closed: Server full/game already started." peer
   else
     let new_client =
       {
@@ -88,10 +95,30 @@ let client_handler sock_addr (client_in, client_out) =
         username = name;
         input = client_in;
         output = client_out;
-        player = create (List.length !clients + 1) name;
+        player = create !id name;
+        (* TODO: fix assigning player id later *)
       }
     in
     clients := new_client :: !clients;
+    id := !id + 1;
+    let count_msg () =
+      let count = count_players !clients in
+      Lwt.ignore_result
+        (if count >= 2 then (
+           let%lwt () =
+             Lwt_io.printlf "Game ready to start (%d/4). Type 'start' to start."
+               count
+           in
+           Game.update_game_state !game Starting;
+           Lwt_io.flush stdout)
+         else
+           let%lwt () =
+             Lwt_io.printlf
+               "Game awaiting players (%d/4). Needs at least 2 players." count
+           in
+           Game.update_game_state !game Waiting;
+           Lwt_io.flush stdout)
+    in
 
     try%lwt
       (* announce the join *)
@@ -100,28 +127,59 @@ let client_handler sock_addr (client_in, client_out) =
       in
       let%lwt () =
         write_line client_out
-          (Printf.sprintf "You are player #%d (%s)" (List.length !clients) name)
+          (Printf.sprintf "You are player #%d named %s with id: %d"
+             (List.length !clients) name (get_id new_client.player))
       in
       let%lwt () = flush client_out in
+      count_msg ();
 
       let rec comm_loop () =
-        let%lwt msg = Lwt_io.read_line client_in in
-        let%lwt () = Lwt_io.printlf "Received message from %s: %s" peer msg in
-        let%lwt () = broadcast_message (Printf.sprintf "[%s] %s" name msg) in
-        let%lwt () = Lwt_io.flush client_out in
-        comm_loop ()
+        let client_promise =
+          let%lwt msg = Lwt_io.read_line client_in in
+          let%lwt () = Lwt_io.printlf "Received message from %s: %s" peer msg in
+          let%lwt () = broadcast_message (Printf.sprintf "[%s] %s" name msg) in
+          let%lwt () = Lwt_io.flush client_out in
+          Lwt.return msg
+        in
+
+        let server_promise =
+          let%lwt server_cmd = Lwt_io.read_line stdin in
+          Lwt.return server_cmd
+        in
+        let%lwt result =
+          Lwt.choose
+            [
+              (let%lwt msg = client_promise in
+               Lwt.return (`Client msg));
+              (let%lwt msg = server_promise in
+               Lwt.return (`Server msg));
+            ]
+        in
+        match result with
+        | `Server msg ->
+            if Game.get_game_state !game = Starting && msg = "start" then (
+              game := init_game_conc (List.map (fun x -> x.player) !clients);
+              let%lwt () = Lwt_io.printl (Game.game_to_string !game) in
+              comm_loop ())
+            (* state := PlacingCards *) else comm_loop ()
+        | `Client msg ->
+            let%lwt () = Lwt_io.printlf "%s" msg in
+            comm_loop ()
       in
       comm_loop ()
     with
     | End_of_file ->
         let%lwt () = Lwt_io.printlf "Client %s closed with EOF" peer in
         remove_client sock_addr;
+        count_msg ();
         Lwt.return ()
     | exn ->
         let%lwt () =
           Lwt_io.printlf "Client %s disconnected with: %s" peer
             (Printexc.to_string exn)
         in
+        remove_client sock_addr;
+        count_msg ();
         Lwt.return ()
 
 let run_server ip ?(port = server_port) () =
@@ -136,6 +194,7 @@ let run_server ip ?(port = server_port) () =
         exit 1
     in
     let%lwt () = printlf "Server running on %s:%d" ip port in
+    update_game_state !game Waiting;
     fst (wait ())
   in
   Lwt_main.run (serve ())

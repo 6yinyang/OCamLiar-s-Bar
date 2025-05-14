@@ -13,10 +13,14 @@ type player = {
 let create id name =
   { id; name; hand = []; roulette = Roulette.create (); alive = true }
 
-let set_hand player new_hand = player.hand <- new_hand
+let set_hand player new_hand =
+  player.hand <- new_hand;
+  player
 
 (* Add cards to the player's hand *)
-let add_cards player new_cards = player.hand <- player.hand @ new_cards
+let add_cards player new_cards =
+  player.hand <- player.hand @ new_cards;
+  player
 
 (* Remove specific cards from the player's hand *)
 let remove_cards player cards_to_remove =
@@ -27,7 +31,8 @@ let remove_cards player cards_to_remove =
     | x :: xs -> x :: remove_one xs card
   in
   (* Fold over the cards_to_remove, removing one copy each time *)
-  player.hand <- List.fold_left remove_one player.hand cards_to_remove
+  player.hand <- List.fold_left remove_one player.hand cards_to_remove;
+  player
 
 (* Check if the player has any cards in hand *)
 let has_cards player = List.length player.hand > 0
@@ -45,14 +50,18 @@ let play_roulette player =
   result
 
 (* Reset the player's roulette for a new game *)
-let reset_roulette player = Roulette.reset player.roulette
+let reset_roulette player =
+  Roulette.reset player.roulette;
+  player
 
 (* Get the current probability of the player being shot *)
 let get_roulette_probability player =
   Roulette.current_probability player.roulette
 
 (* Explicitly kill a player *)
-let kill player = player.alive <- false
+let kill player =
+  player.alive <- false;
+  player
 
 (* Check if a player is still alive *)
 let is_alive player = player.alive
@@ -69,5 +78,4 @@ let reset_for_round player =
 let reset_for_game player =
   player.hand <- [];
   player.alive <- true;
-  reset_roulette player;
-  player
+  reset_roulette player

@@ -6,10 +6,11 @@ open Player
 type game_state =
   | Static
   | Waiting
-  | PlacingCards
-  | DecidingAction
-  | Accusation
-  | RouletteAction
+  | Starting
+  | PlacingCards of player
+  | DecidingAction of player
+  | Accusation of player * player
+  | RouletteAction of player
   | Resetting
   | GameEnd
 
@@ -20,6 +21,9 @@ type table_card =
 
 type game
 (**  *)
+
+val empty_game : game
+(** placeholder game for assigning a reference in server concurrency *)
 
 val update_game_state : game -> game_state -> unit
 (** [update_game_state game state] changes the state of [game] to [state] *)
@@ -64,7 +68,10 @@ val next_player : game -> player
     and is alive. *)
 
 val init_game : int -> game
-(**  *)
+(** Creates a Static game *)
 
-val print_game_status : game -> unit
-(**  *)
+val init_game_conc : player list -> game
+(** The concurrency version of [init_game] *)
+
+val game_to_string : game -> string
+(** Converts the game to a string *)

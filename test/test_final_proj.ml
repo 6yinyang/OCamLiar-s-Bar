@@ -117,12 +117,12 @@ let test_player_create _ =
 let test_add_cards _ =
   let player = create_test_player 1 "TestPlayer" in
   let cards = sample_cards 3 in
-  Player.add_cards player cards;
+  let _ = Player.add_cards player cards in
   assert_equal cards (Player.get_hand player);
 
   (* Add more cards *)
   let more_cards = sample_cards 2 in
-  Player.add_cards player more_cards;
+  let _ = Player.add_cards player more_cards in
   assert_equal (cards @ more_cards) (Player.get_hand player)
 
 (* Test removing cards from player's hand *)
@@ -131,12 +131,12 @@ let test_remove_cards _ =
   let cards = sample_cards 3 in
 
   (* Add cards to player's hand *)
-  Player.add_cards player cards;
+  let _ = Player.add_cards player cards in
   assert_equal 3 (List.length (Player.get_hand player));
 
   (* Remove a single card *)
   let single_card = [ List.hd (Player.get_hand player) ] in
-  Player.remove_cards player single_card;
+  let _ = Player.remove_cards player single_card in
 
   (* Verify two cards remain *)
   assert_equal 2 (List.length (Player.get_hand player))
@@ -147,10 +147,10 @@ let test_has_cards _ =
   assert_equal false (Player.has_cards player);
 
   let cards = sample_cards 1 in
-  Player.add_cards player cards;
+  let _ = Player.add_cards player cards in
   assert_equal true (Player.has_cards player);
 
-  Player.remove_cards player cards;
+  let _ = Player.remove_cards player cards in
   assert_equal false (Player.has_cards player)
 
 (* Test roulette functionality *)
@@ -192,7 +192,7 @@ let test_reset_roulette_player _ =
   ignore (Player.play_roulette player);
 
   (* Reset roulette *)
-  Player.reset_roulette player;
+  let _ = Player.reset_roulette player in
 
   (* Probability should be back to 1/6 *)
   let prob_after_reset = Player.get_roulette_probability player in
@@ -203,14 +203,14 @@ let test_kill_player _ =
   let player = create_test_player 1 "TestPlayer" in
   assert_equal true (Player.is_alive player);
 
-  Player.kill player;
+  let _ = Player.kill player in
   assert_equal false (Player.is_alive player)
 
 (* Test resetting player for a new round *)
 let test_reset_for_round _ =
   let player = create_test_player 1 "TestPlayer" in
   let cards = sample_cards 3 in
-  Player.add_cards player cards;
+  let _ = Player.add_cards player cards in
 
   let player_after_reset = Player.reset_for_round player in
   assert_equal [] (Player.get_hand player_after_reset);
@@ -220,8 +220,8 @@ let test_reset_for_round _ =
 let test_reset_for_game _ =
   let player = create_test_player 1 "TestPlayer" in
   let cards = sample_cards 3 in
-  Player.add_cards player cards;
-  Player.kill player;
+  let _ = Player.add_cards player cards in
+  let _ = Player.kill player in
 
   (* Verify player is dead and has cards *)
   assert_equal false (Player.is_alive player);
@@ -318,7 +318,7 @@ let test_accessors_consistency _ =
 (* Test print_game_state runs without raising *)
 let test_print_game_state_runs _ =
   let game = Game.init_game 2 in
-  Game.print_game_status game
+  Printf.printf "%s" (Game.game_to_string game)
 
 let game_suite =
   "GameTests"
