@@ -63,8 +63,8 @@ let broadcast_message ?exclude message =
       else send_message_to_client c message)
     !clients
 
-(* Broadcast the current game state to server *)
-let broadcast_game_state () =
+(* prints the current game state to server *)
+let game_state () =
   let game_str = Game.game_to_string !game in
   let%lwt () = Lwt_io.printl ("Game State Update:\n" ^ game_str) in
   Lwt_io.flush stdout
@@ -78,10 +78,7 @@ let remove_client address =
     with Not_found -> false
   in
 
-  Game.update_curr_player !game (Game.prev_player !game);
-
   clients := List.filter (fun c -> c.address != address) !clients;
-  Game.update_players !game (List.map (fun c -> c.player) !clients);
 
   (* If admin left and there are still clients, assign admin to the oldest
      client (sort by ID) *)
@@ -96,7 +93,7 @@ let remove_client address =
     Lwt.ignore_result
       (send_message_to_client new_admin
          "Previous host disconnected. You are now the host. Type 'start' to \
-          start."))
+          start (if game is not ongoing)"))
 
 (* Count the number of connected players *)
 let rec count_players ?(count = 0) (lst : 'a list) =
@@ -190,7 +187,7 @@ let process_card_placement player_id indices_str =
                        (Game.string_of_tabl_card (Game.get_table_card !game)))
                 in
 
-                let%lwt () = broadcast_game_state () in
+                let%lwt () = game_state () in
                 let%lwt () = send_hands_to_all_players () in
 
                 let starting_player = Game.get_curr_player !game in
@@ -201,7 +198,10 @@ let process_card_placement player_id indices_str =
                 in
                 Game.update_game_state !game (PlacingCards starting_player);
 
-                return ("Round reset - all players were out of cards.", false))
+                return
+                  ( "Round reset - Your turn! Pick your card(s) by typing \
+                     space-separated indices (e.g., '0 2').",
+                    false ))
               else
                 (* Continue the round as normal and check if next player has
                    cards *)
@@ -228,7 +228,7 @@ let process_card_placement player_id indices_str =
                 in
 
                 (* Broadcast updated game state *)
-                let%lwt () = broadcast_game_state () in
+                let%lwt () = game_state () in
                 let%lwt () = send_hands_to_all_players () in
 
                 (* Store the last played cards for verification when someone
@@ -297,7 +297,7 @@ let process_decision player_id decision =
                 in
                 Game.update_game_state !game
                   (RouletteAction (Game.get_curr_player !game));
-                let%lwt () = broadcast_game_state () in
+                let%lwt () = game_state () in
                 return ("Accusation unsuccessful.", false))
               else
                 (* At least one card doesn't match *)
@@ -310,7 +310,7 @@ let process_decision player_id decision =
                        (get_name last_player))
                 in
                 Game.update_game_state !game (RouletteAction last_player);
-                let%lwt () = broadcast_game_state () in
+                let%lwt () = game_state () in
                 return ("Accusation successful.", false))
       | "continue" | "c" ->
           Game.update_game_state !game
@@ -320,7 +320,7 @@ let process_decision player_id decision =
               (Printf.sprintf "Player %s decided to continue."
                  (get_name (Game.get_curr_player !game)))
           in
-          let%lwt () = broadcast_game_state () in
+          let%lwt () = game_state () in
           return ("Continue selected. Your turn to place cards.", false)
       | _ ->
           return
@@ -363,7 +363,7 @@ let process_roulette player_id =
               (Printf.sprintf "\nGame Over! Player %s is the winner!\n"
                  (get_name winner))
           in
-          let%lwt () = broadcast_game_state () in
+          let%lwt () = game_state () in
           return ("Game ended", false))
         else
           (* Reset for next round; player died *)
@@ -382,7 +382,7 @@ let process_roulette player_id =
                  (Game.string_of_tabl_card (Game.get_table_card !game)))
           in
 
-          let%lwt () = broadcast_game_state () in
+          let%lwt () = game_state () in
           let%lwt () = send_hands_to_all_players () in
           Game.update_game_state !game (PlacingCards next_player);
 
@@ -412,7 +412,7 @@ let process_roulette player_id =
         in
         let next = Game.get_curr_player !game in
 
-        let%lwt () = broadcast_game_state () in
+        let%lwt () = game_state () in
         let%lwt () = send_hands_to_all_players () in
         Game.update_game_state !game (PlacingCards next);
 
@@ -465,8 +465,6 @@ let client_handler sock_addr (client_in, client_out) =
       }
     in
 
-    update_players !game (get_players !game @ [ this_player ]);
-    if List.length !clients = 0 then update_curr_player !game this_player;
     clients := new_client :: !clients;
     id := !id + 1;
 
@@ -540,7 +538,7 @@ let client_handler sock_addr (client_in, client_out) =
                 (Printf.sprintf "\nTable Card: %s\n"
                    (Game.string_of_tabl_card (Game.get_table_card !game)))
             in
-            let%lwt () = broadcast_game_state () in
+            let%lwt () = game_state () in
             let%lwt () = send_hands_to_all_players () in
             let curr_player = Game.get_curr_player !game in
             let%lwt () =
@@ -685,6 +683,10 @@ let client_handler sock_addr (client_in, client_out) =
                         let%lwt () = flush next_client.output in
                         comm_loop ()
                     | None -> comm_loop ())
+                | GameEnd ->
+                    comm_loop ()
+                    (* If GameEnd then do something (gameend location 1/2);
+                       currently just hangs *)
                 | _ -> comm_loop ()
               else comm_loop ()
           | _ -> comm_loop ()
@@ -713,12 +715,17 @@ let client_handler sock_addr (client_in, client_out) =
             let%lwt () =
               broadcast_message "Not enough players remaining. Game ended."
             in
-            Game.update_game_state !game Static;
-            Lwt.return ())
+            Game.update_game_state !game GameEnd;
+            Lwt.return ()
+            (* If GameEnd then do something (gameend location 2/2); currently
+               just hangs *))
           else if get_id (Game.get_curr_player !game) = get_id new_client.player
           then (
             (* Current player disconnected, move to next player *)
             let next_player = Game.next_player !game in
+            Game.update_players !game (List.map (fun c -> c.player) !clients);
+            (* remove disconnected player *)
+            let old_state = get_game_state !game in
             Game.update_game_state !game (PlacingCards next_player);
             let%lwt () =
               broadcast_message
@@ -729,11 +736,43 @@ let client_handler sock_addr (client_in, client_out) =
             let next_client_opt =
               find_client_by_player_id (get_id next_player)
             in
-            match next_client_opt with
-            | Some next_client ->
-                let%lwt () = send_hand_to_player next_client in
-                return ()
-            | None -> return ())
+            let was_roulette =
+              match old_state with
+              | RouletteAction _ -> true
+              | _ -> false
+            in
+            if was_roulette then (
+              Game.reset_game_for_round !game;
+
+              last_played_cards := None;
+
+              let%lwt () =
+                broadcast_message
+                  (Printf.sprintf "\nNew round!\n\nTable Card: %s\n"
+                     (Game.string_of_tabl_card (Game.get_table_card !game)))
+              in
+
+              let%lwt () = send_hands_to_all_players () in
+              match next_client_opt with
+              | Some next_client ->
+                  let%lwt () =
+                    send_message_to_client next_client
+                      "Pick your card(s) by typing space-separated indices \
+                       (e.g., '0 2')."
+                  in
+                  game_state ()
+              | None -> return ())
+            else
+              match next_client_opt with
+              | Some next_client ->
+                  let%lwt () = send_hand_to_player next_client in
+                  let%lwt () =
+                    send_message_to_client next_client
+                      "Pick your card(s) by typing space-separated indices \
+                       (e.g., '0 2')."
+                  in
+                  game_state ()
+              | None -> return ())
           else return ()
         else (
           count_msg ();
@@ -782,6 +821,7 @@ let run_client (name : string) ip ?(port = server_port) () =
           (Unix.ADDR_INET (Unix.inet_addr_of_string ip, port))
       with Unix.Unix_error _ ->
         Printf.printf "Something went wrong while connecting\n%!";
+        let%lwt () = Lwt_io.flush stdout in
         exit 1
     in
 
