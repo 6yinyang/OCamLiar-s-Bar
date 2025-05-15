@@ -58,6 +58,8 @@ let reset_roulette player =
 let get_roulette_probability player =
   Roulette.current_probability player.roulette
 
+let get_roulette_chance player = Roulette.current_chance player.roulette
+
 (* Explicitly kill a player *)
 let kill player =
   player.alive <- false;

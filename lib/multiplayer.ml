@@ -337,18 +337,22 @@ let process_roulette player_id =
     else
       let player = Game.get_curr_player !game in
       let shot = Player.play_roulette player in
+      let%lwt () = Lwt_unix.sleep 2. in
 
       let%lwt () =
         broadcast_message
           (Printf.sprintf "\nPlayer %s pulled the trigger...\n"
              (get_name player))
       in
+      let%lwt () = Lwt_unix.sleep 2. in
 
       if shot then (
         let%lwt () =
           broadcast_message
             (Printf.sprintf "\nBANG! Player %s was shot!\n" (get_name player))
         in
+
+        let%lwt () = Lwt_unix.sleep 2. in
 
         (* Check if only one player left *)
         let alive_players =
@@ -401,6 +405,8 @@ let process_roulette player_id =
                "\nClick! Player %s survived!\n\nResetting for next round...\n"
                (get_name player))
         in
+
+        let%lwt () = Lwt_unix.sleep 2. in
 
         Game.reset_game_for_round !game;
 
@@ -638,7 +644,8 @@ let client_handler sock_addr (client_in, client_out) =
                       | None -> comm_loop ()
                       | Some c ->
                           let%lwt () =
-                            write_line c.output "Type anything to shoot\n"
+                            write_line c.output
+                              "Type your final message to shoot\n"
                           in
                           let%lwt () = flush c.output in
                           comm_loop ())
@@ -659,6 +666,10 @@ let client_handler sock_addr (client_in, client_out) =
           | RouletteAction p ->
               if p = new_client.player then
                 (* Any input will trigger *)
+                let%lwt () =
+                  broadcast_message
+                    (Printf.sprintf "[%s] my final message: %s" (get_name p) msg)
+                in
                 let%lwt result, _ = process_roulette (get_id p) in
                 let%lwt () = write_line new_client.output result in
                 let%lwt () = flush new_client.output in
