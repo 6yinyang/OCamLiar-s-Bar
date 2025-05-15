@@ -37,3 +37,8 @@ Server Set Up:
 Client Set Up:
 - Start the client on local device named 'player1' and connect to server at `<ip>`
 > dune exec bin/main.exe client player1 `<ip>`
+
+Notes:
+- the first client to conenct is the host, only they can type `start` to start the game
+  - There must be more than 2 clients connected for the game to start
+- Windows devices have aggressive firewalls which needs to be configured to allow incoming connections. MacOS devices do not, and is preferred for running the server (Windows devices can still connect).
