@@ -161,7 +161,7 @@ let process_card_placement player_id indices_str =
               let _ = Player.remove_cards client.player selected_cards in
 
               let rec find_next_player_with_cards player =
-                if Player.has_cards player then player
+                if Player.has_cards player && Player.is_alive player then player
                 else
                   let next = Game.next_player !game in
                   update_curr_player !game next;
@@ -729,8 +729,8 @@ let client_handler sock_addr (client_in, client_out) =
           then (
             (* Current player disconnected, move to next player *)
             let next_player = Game.next_player !game in
-            Game.update_players !game (List.map (fun c -> c.player) !clients);
             (* remove disconnected player *)
+            Game.update_players !game (List.map (fun c -> c.player) !clients);
             let old_state = get_game_state !game in
             Game.update_game_state !game (PlacingCards next_player);
             let%lwt () =
@@ -779,7 +779,9 @@ let client_handler sock_addr (client_in, client_out) =
                   in
                   game_state ()
               | None -> return ())
-          else return ()
+          else (
+            Game.update_players !game (List.map (fun c -> c.player) !clients);
+            return ())
         else (
           count_msg ();
           return ())
