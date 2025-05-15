@@ -526,10 +526,9 @@ let client_handler sock_addr (client_in, client_out) =
 
         if
           new_client.is_admin
-          && Game.get_game_state !game = Starting
           && String.trim (String.lowercase_ascii msg) = "start"
         then
-          (* Start the game *)
+          (* Admin issued start — either launch or error on too few players *)
           let player_count = List.length !clients in
           if player_count >= 2 then (
             game := init_game_conc (List.map (fun x -> x.player) !clients);
