@@ -6,12 +6,13 @@ open Final_proj.Multiplayer
 let () =
   if Array.length Sys.argv >= 2 then
     if Sys.argv.(1) = "client" then
-      if Array.length Sys.argv = 5 then
+      if Array.length Sys.argv = 4 then
         let name = Sys.argv.(2) in
         let _ =
           try Unix.inet_addr_of_string Sys.argv.(3)
           with Failure _ ->
-            Printf.printf "Argument 3: Invalid IP\n";
+            Printf.printf
+              "Missing or extra argument(s). Usage: client <name> <ip> [port]\n";
             exit 1
         in
         run_client name Sys.argv.(3) ()
