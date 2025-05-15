@@ -160,21 +160,35 @@ let process_card_placement player_id indices_str =
 
               let _ = Player.remove_cards client.player selected_cards in
 
-              (* Update game state to next player's decision phase *)
-              let next_player = Game.next_player !game in
-
-              (* Check if any players have cards left *)
-              let any_player_has_cards =
-                List.exists
-                  (fun p -> Player.has_cards p && Player.is_alive p)
-                  (Game.get_players !game)
+              let rec find_next_player_with_cards player =
+                if Player.has_cards player then player
+                else
+                  let next = Game.next_player !game in
+                  update_curr_player !game next;
+                  find_next_player_with_cards next
+                (* TODO: factor this out to game.ml*)
               in
 
-              if not any_player_has_cards then (
-                (* No players have cards left - reset the round *)
+              let next_player = Game.next_player !game in
+              let next_player_with_cards =
+                find_next_player_with_cards next_player
+              in
+
+              (* Check if any other players have cards left *)
+              let other_players_have_cards =
+                if next_player_with_cards = Game.get_curr_player !game then
+                  false
+                else
+                  List.exists
+                    (fun p -> Player.has_cards p && Player.is_alive p)
+                    (Game.get_players !game)
+              in
+
+              if not other_players_have_cards then (
+                (*Reset the round *)
                 let%lwt () =
                   broadcast_message
-                    "All players are out of cards! Resetting for a new round..."
+                    "Players are out of cards! Resetting for a new round..."
                 in
                 Game.reset_game_for_round !game;
 
@@ -205,15 +219,6 @@ let process_card_placement player_id indices_str =
               else
                 (* Continue the round as normal and check if next player has
                    cards *)
-                let rec find_next_player_with_cards player =
-                  if Player.has_cards player then player
-                  else
-                    let next = Game.next_player !game in
-                    update_curr_player !game next;
-                    find_next_player_with_cards next
-                  (* TODO: factor this out to game.ml*)
-                in
-
                 let next_player_with_cards =
                   find_next_player_with_cards next_player
                 in

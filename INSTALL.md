@@ -20,6 +20,9 @@ brew install ocaml opam
 To build the project:
 dune build
 
+To test the project:
+dune test
+
 To run:
 
 Arguments (after bin/main.exe):
@@ -32,5 +35,5 @@ Server Set Up:
 > dune exec bin/main.exe server
 
 Client Set Up:
-- Start the client on local device named player1 and connect to server at `<ip>`
+- Start the client on local device named 'player1' and connect to server at `<ip>`
 > dune exec bin/main.exe client player1 `<ip>`

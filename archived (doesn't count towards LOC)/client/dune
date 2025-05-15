@@ -1,4 +1,0 @@
-(executable
- (public_name client)
- (name client)
- (libraries unix))

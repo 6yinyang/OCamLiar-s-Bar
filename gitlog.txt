@@ -1,3 +1,255 @@
+commit 13c12fe9bf95b01f978fbc55e0ecc410ca6d159d
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 22:45:13 2025 -0400
+
+    Added alive and roulette status to game_to_string
+    - also added Lwt_unix.sleep and final message at RouletteAction for dramatic effect
+    - also added chance to string in roulette.ml (1/5, 1/6, etc.)
+
+commit 01ab6522ee58d3bb08f88798c8aa7396863d7f19
+Merge: 4d95782 5a81e52
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 22:03:25 2025 -0400
+
+    Merge pull request #6 from st2255/alt-server-client
+    
+    Fixed bug where two players with same name breaks turn
+
+commit 5a81e529f4348ea6d81ad34d36c5ecc1e9b16c95
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 22:01:57 2025 -0400
+
+    Fixed bug where two players with same name breaks turn
+    - changed get_name in game.ml to get_id
+
+commit 4d9578255630a6367ec6933125ceacf56101e46a
+Merge: b7ec835 0428271
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 21:44:26 2025 -0400
+
+    Merge pull request #5 from st2255/alt-server-client
+    
+    Alt server client v2
+
+commit 0428271d4dc7bbb4731b4d5194a43c242621f115
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 21:25:50 2025 -0400
+
+    Fixed disconnects
+    - still hangs when GameEnd (unimplemented behavior)
+
+commit 059caa004746f14798adff2651d6b1ef5e96fbcc
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 20:24:08 2025 -0400
+
+    Implemented concurrency game
+    - disconnecting at RouletteAction hangs everything [BUG]
+    - needs refactoring and testing
+    - maybe implement a cleaner text interface
+
+commit 28f0a74b7866a2bb8a5ad2ec70874a0d33f4930b
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Tue May 13 22:43:54 2025 -0400
+
+    Some clean up work
+    - Removed game_demo command in main
+    - Changed `curr_game_state` field in `game` type to `state`
+    - Added a different version of `init_game` called `init_game_conc`
+    - Added `game_state_to_string` converter function
+    - Changed some return types for functions in Player. They no longer return a unit but instead return the player after a change.
+
+commit dff7832d7b3de2a770d7f4ac64e4803bc1a45847
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Tue May 13 20:03:20 2025 -0400
+
+    de-nested Roulette and Player modules
+
+commit 55874ea4633059221e47c478821a57ab87e0b3a1
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Mon May 12 22:40:31 2025 -0400
+
+    Revert "Implemented Concurrency - read discord message for info"
+    
+    This reverts commit b7ec835901c13ff85b21ba222347e5aad6198805.
+    gonna try working on the older version to see if its faster to implement turns
+
+commit b7ec835901c13ff85b21ba222347e5aad6198805
+Author: IshanSinha <is435@cornell.edu>
+Date:   Mon May 12 09:32:48 2025 -0400
+
+    Implemented Concurrency - read discord message for info
+
+commit 7dd6341312cdb15fac08bb19b534ce7670c58ca6
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Sat May 3 00:09:33 2025 -0400
+
+    Implemented helper functions and types in game.ml
+    - Changed table_card to get_table_card and player to get_player and current_deck to get_curr_deck
+    - Changed current_player in Game.t to be of type player instead of int
+    - TODO: add documentation to all mli files
+    - Added some helper functions in game.ml
+    - Changed print_game_state in game.ml to print_game_status to avoid confusion with the game_state type
+
+commit 4cfcd45e2acd1370f7d9c8d639a38bbce56c512e
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 22:36:11 2025 -0400
+
+    Implemented communication loop (like in A7)
+
+commit 5219af7dde72d1bb3c73ba60c2ecda2e6af093d7
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 22:00:50 2025 -0400
+
+    Fixed issues caused by merge
+
+commit b6ba5ba773e13b57aea4f58b0328d6bb26953880
+Merge: 87b2aae 677f117
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 20:52:18 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 87b2aae89a6c99d602a93ef63cb212ae6ddad9dd
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 20:52:12 2025 -0400
+
+    Push
+
+commit 677f1172229e32634d77f2844e40e2dcd93e8a9e
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 2 20:12:00 2025 -0400
+
+    Added more tests
+
+commit 53ff62f1ff13105208d3c39921b91a68ff0e992e
+Merge: 28f9375 cdb6848
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 2 19:57:32 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 28f9375d202335e1737cb080e3eb54b7e561362b
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 2 19:53:40 2025 -0400
+
+    Added multiplayer functions
+
+commit cdb684809645be28e570df28b030216b66b23dff
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 19:40:25 2025 -0400
+
+    Change client name and implement optional port
+    
+    - client name provided as command-line argument
+    - no real difference but streamlines the client creation process a bit
+    - optional command-line argument for port (both server and client)
+
+commit 8af17da5f5169465ccd89b2fe739866c69e8ee65
+Merge: ca6343e 15e95f0
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 19:12:58 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit ca6343eb6998b8a3261f2a5b6dcba2468ae7be30
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 19:07:24 2025 -0400
+
+    Added optional port argument when connecting
+
+commit 15e95f03735709237f95c35e62f515ce192ae419
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 2 18:52:38 2025 -0400
+
+    Added broadcasting, typing, and client removal from A7, and fixed server client connection error
+
+commit 2edfbfc4c6e2310f94156ea3320bc84a1d6c9d8f
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 2 18:19:00 2025 -0400
+
+    Fixed game.ml and added more test cases, coverage is 95-100% for all modules
+    Added an upper limit of 4 for players in a game
+
+commit 8d4d57765e74255daa9055aaef08cf8909bd9937
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 2 17:43:45 2025 -0400
+
+    Adding tests and bisect coverage
+
+commit 80f3db16d114de73226bc980d5c5a935f3c4370d
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 17:34:28 2025 -0400
+
+    Fixed mli for lwt rework
+
+commit 7685e31ed36612bd23afd0f68284c8bebccbfa8e
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 2 17:25:53 2025 -0400
+
+    Rewrite of multiplayer post A7 clarity
+    
+    - got rid of type c
+    - got rid of find_empty_spot func
+    - changed type of clients from Array to ref List
+
+commit 08327942dcb1f5790df393bfaf9ced7f19d33a34
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Apr 25 00:26:39 2025 -0400
+
+    Update instructions
+
+commit 0eabe8fe3fc357f3435bae91653f8adb62b26fda
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Apr 25 00:20:57 2025 -0400
+
+    Added more TODOs and reorganized unused files
+    
+    - didn't delete as they may be useful for reference
+    - forgot to mention the server is capped to 4 players/clients (array length of 4)
+
+commit 1fb219610ca0b8c08ce575c82211c4d616c8959b
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri Apr 25 00:12:32 2025 -0400
+
+    Added game states and TODOs
+    
+    - clear dead connection TODO is a stretch goal
+
+commit 3b8c8a41a6cf58caf3c69dacca85ab09c240a7f5
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu Apr 24 23:42:03 2025 -0400
+
+    Implemented basic server and client setups
+    
+    - no actual functionality besides connecting
+    - aim to implement feedback loop
+
+commit d5d5353d6b65b536b36a356fe3ff3741fcdde0cf
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu Apr 24 22:22:04 2025 -0400
+
+    Altered driver to accept commands to make server or client or start demo game
+    
+    - updated INSTALL.md to give info about accepted arguments
+    - tested the new driver (no added test code just dune exec)
+
+commit 470f29218f93063f77aa2e9830edac21b87f6a81
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu Apr 24 18:26:39 2025 -0400
+
+    barebones of lwt stuff for multiplayer rewrite
+    
+    - copied lab code
+
+commit 6b6257d75426d6d5d7dda2fa8f146940ddb5b503
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed Apr 9 15:19:06 2025 -0400
+
+    Minor edits
+    
+    - preparing to rewrite networking with Lwt
+    - preparing to fix gameplay loop bugs
+
 commit 214034315366aa0d8c7448abd76d1b2bc5bcd9da
 Author: Sixinyang Tian <st2255@cornell.edu>
 Date:   Fri Mar 28 23:51:20 2025 -0400

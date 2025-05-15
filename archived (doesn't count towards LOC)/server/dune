@@ -1,4 +1,0 @@
-(executable
- (public_name server)
- (name server)
- (libraries unix))
