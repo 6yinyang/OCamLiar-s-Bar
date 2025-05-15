@@ -106,7 +106,7 @@ let send_hand_to_player client =
   let hand_str =
     Card.string_of_hand_w_indices (Player.get_hand client.player)
   in
-  send_message_to_client client (Printf.sprintf "\nYour hand: %s\n" hand_str)
+  send_message_to_client client (Printf.sprintf "\nYour hand: [%s]\n" hand_str)
 
 (* Send all players their current hands *)
 let send_hands_to_all_players () =
@@ -197,7 +197,7 @@ let process_card_placement player_id indices_str =
 
                 let%lwt () =
                   broadcast_message
-                    (Printf.sprintf "New round!\n\nTable Card: %s\n"
+                    (Printf.sprintf "New round!\n\n---<Table Card: {%s}>---\n"
                        (Game.string_of_tabl_card (Game.get_table_card !game)))
                 in
 
@@ -387,7 +387,7 @@ let process_roulette player_id =
 
           let%lwt () =
             broadcast_message
-              (Printf.sprintf "\nNew round!\n\nTable Card: %s\n"
+              (Printf.sprintf "\nNew round!\n\n---<Table Card: {%s}>---\n"
                  (Game.string_of_tabl_card (Game.get_table_card !game)))
           in
 
@@ -418,7 +418,7 @@ let process_roulette player_id =
         last_played_cards := None;
         let%lwt () =
           broadcast_message
-            (Printf.sprintf "\nNew round!\n\nTable Card: %s\n"
+            (Printf.sprintf "\nNew round!\n\n---<Table Card: {%s}>---\n"
                (Game.string_of_tabl_card (Game.get_table_card !game)))
         in
         let next = Game.get_curr_player !game in
@@ -545,7 +545,7 @@ let client_handler sock_addr (client_in, client_out) =
             in
             let%lwt () =
               broadcast_message
-                (Printf.sprintf "\nTable Card: %s\n"
+                (Printf.sprintf "\n---<Table Card: {%s}>---\n"
                    (Game.string_of_tabl_card (Game.get_table_card !game)))
             in
             let%lwt () = game_state () in
@@ -587,14 +587,11 @@ let client_handler sock_addr (client_in, client_out) =
                 let%lwt () = flush new_client.output in
 
                 if retry then
+                  let%lwt () = send_hand_to_player new_client in
                   let%lwt () =
                     write_line new_client.output
-                      ("\nYour hand: "
-                      ^ Card.string_of_hand_w_indices
-                          (Player.get_hand new_client.player)
-                      ^ "\n\n\
-                         Please enter valid card indices (space-separated \
-                         numbers).")
+                      "Your turn! Pick your card(s) by typing space-separated \
+                       indices (e.g., '0 2')."
                   in
                   let%lwt () = flush new_client.output in
                   comm_loop ()
@@ -654,14 +651,11 @@ let client_handler sock_addr (client_in, client_out) =
                           let%lwt () = flush c.output in
                           comm_loop ())
                   | PlacingCards pp ->
+                      let%lwt () = send_hand_to_player new_client in
                       let%lwt () =
                         write_line new_client.output
-                          ("\nYour hand: "
-                          ^ Card.string_of_hand_w_indices
-                              (Player.get_hand new_client.player)
-                          ^ "\n\n\
-                             Pick your card(s) by typing space-separated \
-                             indices (e.g., '0 2').")
+                          "Your turn! Pick your card(s) by typing \
+                           space-separated indices (e.g., '0 2')."
                       in
                       let%lwt () = flush new_client.output in
                       comm_loop ()
@@ -686,22 +680,19 @@ let client_handler sock_addr (client_in, client_out) =
                     in
                     match next_client_opt with
                     | Some next_client ->
+                        let%lwt () = send_hand_to_player next_client in
                         let%lwt () =
                           write_line next_client.output
-                            ("\nYour turn! Your hand: "
-                            ^ Card.string_of_hand_w_indices
-                                (Player.get_hand next_client.player)
-                            ^ "\n\n\
-                               Pick your card(s) by typing space-separated \
-                               indices (e.g., '0 2').")
+                            "Your turn! Pick your card(s) by typing \
+                             space-separated indices (e.g., '0 2')."
                         in
                         let%lwt () = flush next_client.output in
                         comm_loop ()
                     | None -> comm_loop ())
                 | GameEnd ->
-                    comm_loop ()
+                    exit 1
                     (* If GameEnd then do something (gameend location 1/2);
-                       currently just hangs *)
+                       currently just exits *)
                 | _ -> comm_loop ()
               else comm_loop ()
           | _ -> comm_loop ()
@@ -731,7 +722,7 @@ let client_handler sock_addr (client_in, client_out) =
               broadcast_message "Not enough players remaining. Game ended."
             in
             Game.update_game_state !game GameEnd;
-            Lwt.return ()
+            exit 1
             (* If GameEnd then do something (gameend location 2/2); currently
                just hangs *))
           else if get_id (Game.get_curr_player !game) = get_id new_client.player
@@ -763,7 +754,7 @@ let client_handler sock_addr (client_in, client_out) =
 
               let%lwt () =
                 broadcast_message
-                  (Printf.sprintf "\nNew round!\n\nTable Card: %s\n"
+                  (Printf.sprintf "\nNew round!\n\n---<Table Card: {%s}>---\n"
                      (Game.string_of_tabl_card (Game.get_table_card !game)))
               in
 
@@ -772,8 +763,8 @@ let client_handler sock_addr (client_in, client_out) =
               | Some next_client ->
                   let%lwt () =
                     send_message_to_client next_client
-                      "Pick your card(s) by typing space-separated indices \
-                       (e.g., '0 2')."
+                      "Your turn! Pick your card(s) by typing space-separated \
+                       indices (e.g., '0 2')."
                   in
                   game_state ()
               | None -> return ())
@@ -783,8 +774,8 @@ let client_handler sock_addr (client_in, client_out) =
                   let%lwt () = send_hand_to_player next_client in
                   let%lwt () =
                     send_message_to_client next_client
-                      "Pick your card(s) by typing space-separated indices \
-                       (e.g., '0 2')."
+                      "Your turn! Pick your card(s) by typing space-separated \
+                       indices (e.g., '0 2')."
                   in
                   game_state ()
               | None -> return ())
