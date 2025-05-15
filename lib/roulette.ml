@@ -28,6 +28,17 @@ let current_probability roulette =
   if remaining_chambers = 0 then 0.0
   else float_of_int bullet_in_remaining /. float_of_int remaining_chambers
 
+let current_chance roulette =
+  let remaining_chambers = 6 - roulette.current_chamber in
+  let bullet_in_remaining =
+    Array.fold_left
+      (fun count has_bullet -> if has_bullet then count + 1 else count)
+      0
+      (Array.sub roulette.chambers roulette.current_chamber remaining_chambers)
+  in
+  if remaining_chambers = 0 || bullet_in_remaining = 0 then "xx"
+  else Printf.sprintf "1/%d" remaining_chambers
+
 (* Reset the roulette with a new random bullet position *)
 let reset roulette =
   let chambers = Array.make 6 false in

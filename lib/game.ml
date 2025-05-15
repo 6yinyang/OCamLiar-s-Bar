@@ -20,7 +20,7 @@ type game_state =
        RouletteAction. If no, move to PlacingCards *)
   | RouletteAction of player
     (* Player is playing Roulette. Move to Resetting after player plays
-       (implement type anything to shoot for dramatic effect?). Move to GameEnd
+       (implement type anything to shoot for dramatic effect). Move to GameEnd
        if only 1 player alive *)
   | GameEnd (* Only 1 player alive, game is over *)
 
@@ -189,8 +189,11 @@ let game_to_string game =
           String.concat "; " (List.map Card.string_of_card (get_hand player))
         in
         players_str
-        ^ Printf.sprintf "Player id=%i name=%s: hand = [%s]\n" (get_id player)
-            (get_name player) hand_str)
+        ^ Printf.sprintf
+            "Player id=%i name=%s alive=%B roulette=%s hand=[%s] \n"
+            (get_id player) (get_name player) (is_alive player)
+            (get_roulette_chance player)
+            hand_str)
       "" game.players
   in
   let remaining_cards_str =

@@ -12,6 +12,11 @@ val current_probability : t -> float
 (** [current_probability roulette] returns the current probability of being shot
     as a float between 0.0 and 1.0 *)
 
+val current_chance : t -> string
+(** [current_chance roulette] returns the current chance (1/5, 1/6, 1/2, etc.)
+    of being shot as a string. Returns "xx" if unemptied chambers do not contain
+    a bullet. *)
+
 val reset : t -> unit
 (** [reset roulette] resets the roulette with a new random bullet position and
     returns the chamber to the initial position *)

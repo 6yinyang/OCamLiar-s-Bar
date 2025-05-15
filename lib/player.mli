@@ -14,6 +14,7 @@ val get_hand : player -> Card.t list
 val play_roulette : player -> bool
 val reset_roulette : player -> player
 val get_roulette_probability : player -> float
+val get_roulette_chance : player -> string
 
 (* Player status *)
 val kill : player -> player
