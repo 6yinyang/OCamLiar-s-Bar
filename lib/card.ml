@@ -53,3 +53,16 @@ let deal_cards deck num_cards num_players =
 let is_joker = function
   | Joker -> true
   | _ -> false
+
+let string_of_cards cards =
+  let ss = List.map string_of_card cards in
+  "[" ^ String.concat "," ss ^ "]"
+
+let string_of_hand_w_indices hand =
+  let rec aux idx = function
+    | [] -> ""
+    | [ c ] -> Printf.sprintf "%i:%s" idx (string_of_card c)
+    | c :: cs ->
+        Printf.sprintf "%i:%s, " idx (string_of_card c) ^ aux (idx + 1) cs
+  in
+  aux 0 hand

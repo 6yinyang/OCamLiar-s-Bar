@@ -320,6 +320,14 @@ let test_print_game_state_runs _ =
   let game = Game.init_game 2 in
   Printf.printf "%s" (Game.game_to_string game)
 
+let test_next_player_not_curr _ =
+  let game = Game.init_game 2 in
+  assert_equal (Game.get_curr_player game) (Game.next_player game) ~cmp:( <> )
+
+let test_next_player _ =
+  let game = Game.init_game 2 in
+  assert_equal (List.nth (Game.get_players game) 1) (Game.next_player game)
+
 let game_suite =
   "GameTests"
   >::: [
@@ -334,6 +342,8 @@ let game_suite =
          "test_table_card_accessor" >:: test_table_card_accessor;
          "test_accessors_consistency" >:: test_accessors_consistency;
          "test_print_game_state_runs" >:: test_print_game_state_runs;
+         "test_next_player" >:: test_next_player;
+         "test_next_player_not_curr" >:: test_next_player_not_curr;
        ]
 
 let suite =

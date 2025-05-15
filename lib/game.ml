@@ -17,16 +17,11 @@ type game_state =
      avoid bugs *)
   | DecidingAction of player
     (* Next player prompted if they want to accuse or not. If yes, move to
-       Accusation. If no, move to PlacingCards *)
-  | Accusation of
-      player * player (* Next player decides to call liar (accuser, accused) *)
+       RouletteAction. If no, move to PlacingCards *)
   | RouletteAction of player
     (* Player is playing Roulette. Move to Resetting after player plays
        (implement type anything to shoot for dramatic effect?). Move to GameEnd
        if only 1 player alive *)
-  | Resetting
-  (* After all cards are played or RouletteAction, redeal cards and reselect
-     table card *)
   | GameEnd (* Only 1 player alive, game is over *)
 
 type table_card =
@@ -56,7 +51,14 @@ let random_table_card () =
   let idx = Random.int (List.length cards) in
   List.nth cards idx
 
-let update_game_state game new_state = game.state <- new_state
+let update_game_state game new_state =
+  game.state <- new_state;
+  match new_state with
+  | PlacingCards p -> game.current_player <- p
+  | DecidingAction p -> game.current_player <- p
+  | RouletteAction p -> game.current_player <- p
+  | _ -> ()
+
 let update_players game new_players_lst = game.players <- new_players_lst
 let update_table_card game new_card = game.table_card <- new_card
 let update_curr_deck game new_deck = game.deck <- new_deck
@@ -70,20 +72,53 @@ let get_table_card game = game.table_card
 let get_curr_deck game = game.deck
 let get_curr_player game = game.current_player
 
-let rec next_player game =
+let next_player game =
+  let ls = game.players in
+  let i =
+    match
+      List.find_index (fun x -> get_name x = get_name game.current_player) ls
+    with
+    | Some i -> i
+    | None -> failwith "current player no longer exists (next)"
+  in
+  let length = List.length ls in
   try
-    let next_id = (get_id game.current_player + 1) mod 4 in
-    try List.find (fun x -> get_id x = next_id && is_alive x) game.players
-    with Not_found -> (
-      let next_id = (next_id + 1) mod 4 in
-      try List.find (fun x -> get_id x = next_id && is_alive x) game.players
-      with Not_found -> (
-        let next_id = (next_id + 1) mod 4 in
-        try List.find (fun x -> get_id x = next_id && is_alive x) game.players
-        with Not_found -> game.current_player))
-  with Failure _ ->
-    Printf.printf "Error searching for next player: no players left";
-    exit 1
+    let next_player = List.nth ls ((i + 1) mod length) in
+    if is_alive next_player then next_player
+    else
+      let next_player = List.nth ls ((i + 1) mod length) in
+      if is_alive next_player then next_player
+      else
+        let next_player = List.nth ls ((i + 1) mod length) in
+        if is_alive next_player then next_player
+        else
+          let next_player = List.nth ls ((i + 1) mod length) in
+          next_player
+  with Failure _ -> failwith "Error searching for next player"
+
+let prev_player game =
+  let ls = game.players in
+  let i =
+    match
+      List.find_index (fun x -> get_name x = get_name game.current_player) ls
+    with
+    | Some i -> i
+    | None -> failwith "current player no longer exists (prev)"
+  in
+  let length = List.length ls in
+  try
+    let prev_player = List.nth ls ((i + length - 1) mod length) in
+    if is_alive prev_player then prev_player
+    else
+      let prev_player = List.nth ls ((i + length - 1) mod length) in
+      if is_alive prev_player then prev_player
+      else
+        let prev_player = List.nth ls ((i + length - 1) mod length) in
+        if is_alive prev_player then prev_player
+        else
+          let prev_player = List.nth ls ((i + length - 1) mod length) in
+          prev_player
+  with Failure _ -> failwith "Error searching for previous player"
 
 let init_game num_players =
   if num_players < 2 || num_players > 4 then
@@ -135,11 +170,7 @@ let game_state_to_string = function
   | PlacingCards p -> Printf.sprintf "id:%d is placing cards" (get_id p)
   | DecidingAction p ->
       Printf.sprintf "id:%d is deciding to play or accuse" (get_id p)
-  | Accusation (accuser, accused) ->
-      Printf.sprintf "id:%d accused id:%d of lying" (get_id accuser)
-        (get_id accused)
   | RouletteAction p -> Printf.sprintf "id:%d is playing roulette" (get_id p)
-  | Resetting -> "game is resetting for another round"
   | GameEnd -> "game is over"
 
 let game_to_string game =
@@ -170,3 +201,32 @@ let game_to_string game =
       (game_state_to_string (get_game_state game))
   in
   table_card_str ^ player_hands ^ players_str ^ remaining_cards_str ^ game_state
+
+let string_of_tabl_card table_card =
+  match table_card with
+  | Ace -> "Ace"
+  | King -> "King"
+  | Queen -> "Queen"
+
+let reset_game_for_round game =
+  let deck = Card.full_deck |> Card.shuffle in
+  let hands, remaining_deck =
+    Card.deal_cards deck 5 (List.length game.players)
+  in
+  let players =
+    List.mapi
+      (fun i hand ->
+        let player = List.nth game.players i in
+        Player.set_hand player hand)
+      hands
+  in
+  let tbl_card = random_table_card () in
+  let first_player =
+    if is_alive game.current_player then game.current_player
+    else next_player game
+  in
+  game.players <- players;
+  game.table_card <- tbl_card;
+  game.deck <- remaining_deck;
+  game.current_player <- first_player;
+  game.state <- PlacingCards first_player

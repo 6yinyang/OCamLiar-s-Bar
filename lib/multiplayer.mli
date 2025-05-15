@@ -5,10 +5,10 @@ open Player
 
 type client = {
   address : Unix.sockaddr;
-  username : string;
   input : input_channel;
   output : output_channel;
   player : player;
+  mutable is_admin : bool;
 }
 (**  *)
 

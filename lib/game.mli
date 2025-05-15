@@ -9,9 +9,7 @@ type game_state =
   | Starting
   | PlacingCards of player
   | DecidingAction of player
-  | Accusation of player * player
   | RouletteAction of player
-  | Resetting
   | GameEnd
 
 type table_card =
@@ -60,12 +58,18 @@ val random_table_card : unit -> table_card
 (** [random_table_card ()] returns a random table card *)
 
 val next_player : game -> player
-(** [next_player game] recursively searches for the next consecutive alive
-    player by id in [game] and returns the next player. If the next player is
-    the current player, that mean it is the only player remaining (alive).
+(** [next_player game] searches for the next consecutive alive player by
+    position in [game.players] and returns the next player.
 
     Requires: [game.players] is not empty and [game.current_player] still exists
-    and is alive. *)
+    and is alive. Otherwise raises [Failure]. *)
+
+val prev_player : game -> player
+(** [prev_player game] searches for the previous consecutive alive player by
+    position in [game.players] and returns the previous player.
+
+    Requires: [game.players] is not empty and [game.current_player] still exists
+    and is alive. Otherwise raises [Failure]. *)
 
 val init_game : int -> game
 (** Creates a Static game *)
@@ -75,3 +79,6 @@ val init_game_conc : player list -> game
 
 val game_to_string : game -> string
 (** Converts the game to a string *)
+
+val string_of_tabl_card : table_card -> string
+val reset_game_for_round : game -> unit
