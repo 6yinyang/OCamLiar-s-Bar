@@ -20,3 +20,6 @@ val deal_cards : t list -> int -> int -> t list list * t list
 
 val is_joker : t -> bool
 (**  *)
+
+val string_of_cards : t list -> string
+val string_of_hand_w_indices : t list -> string
