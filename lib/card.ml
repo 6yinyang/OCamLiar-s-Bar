@@ -1,19 +1,24 @@
 (* Card Implementation *)
 
+(** Initialize the random number generator for shuffling. *)
 let () = Random.self_init ()
 
+(** The type of cards available in the deck. *)
 type t =
   | Ace
   | King
   | Queen
   | Joker
 
+(** [string_of_card c] returns the textual representation of card [c]. *)
 let string_of_card = function
   | Ace -> "Ace"
   | King -> "King"
   | Queen -> "Queen"
   | Joker -> "Joker"
 
+(** [full_deck] is a standard deck containing 6 Aces, 6 Kings, 6 Queens, and 2
+    Jokers. *)
 let full_deck =
   let aces = List.init 6 (fun _ -> Ace) in
   let kings = List.init 6 (fun _ -> King) in
@@ -21,6 +26,8 @@ let full_deck =
   let jokers = List.init 2 (fun _ -> Joker) in
   aces @ kings @ queens @ jokers
 
+(** [shuffle deck] returns a new list with the elements of [deck] in random
+    order. *)
 let shuffle deck =
   let deck_arr = Array.of_list deck in
   let len = Array.length deck_arr in
@@ -32,6 +39,9 @@ let shuffle deck =
   done;
   Array.to_list deck_arr
 
+(** [deal_cards] deals [num_cards] to each of [num_players] in order, returning
+    a pair [(hands, rest_deck)] where [hands] is a list of each player’s hand
+    and [rest_deck] is the remaining cards. *)
 let deal_cards deck num_cards num_players =
   let rec deal_one_hand deck n =
     if n = 0 then ([], deck)
@@ -50,14 +60,19 @@ let deal_cards deck num_cards num_players =
   in
   loop deck num_players []
 
+(** [is_joker c] returns [true] if card [c] is a Joker, [false] otherwise. *)
 let is_joker = function
   | Joker -> true
   | _ -> false
 
+(** [string_of_cards cards] returns a string representation of the list [cards],
+    e.g. "[Ace,King,Queen]". *)
 let string_of_cards cards =
   let ss = List.map string_of_card cards in
   "[" ^ String.concat "," ss ^ "]"
 
+(** [string_of_hand_w_indices hand] returns a display string of [hand] with each
+    card preceded by its index, e.g. "0:Ace, 1:Queen". *)
 let string_of_hand_w_indices hand =
   let rec aux idx = function
     | [] -> ""

@@ -25,12 +25,24 @@ let test_deal_cards _ =
     hands;
   assert_equal 0 (List.length remaining) ~printer:string_of_int
 
+let test_string_of_cards _ =
+  let cards = [ Card.Ace; Card.Joker; Card.Queen ] in
+  let s = Card.string_of_cards cards in
+  assert_equal "[Ace,Joker,Queen]" s
+
+let test_string_of_hand _ =
+  let hand = [ Card.King; Card.Queen; Card.Joker ] in
+  let s = Card.string_of_hand_w_indices hand in
+  assert_equal "0:King, 1:Queen, 2:Joker" s
+
 let card_suite =
   "CardTests"
   >::: [
          "test_full_deck_length" >:: test_full_deck_length;
          "test_shuffle" >:: test_shuffle;
          "test_deal_cards" >:: test_deal_cards;
+         "test_string_of_cards" >:: test_string_of_cards;
+         "test_string_of_hand" >:: test_string_of_hand;
        ]
 
 let test_roulette_single_bullet _ =
