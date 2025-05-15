@@ -11,7 +11,8 @@ let () =
         let _ =
           try Unix.inet_addr_of_string Sys.argv.(3)
           with Failure _ ->
-            Printf.printf "Argument 3: Invalid IP\n";
+            Printf.printf
+              "Missing or extra argument(s). Usage: client <name> <ip> [port]\n";
             exit 1
         in
         run_client name Sys.argv.(3) ()
