@@ -36,7 +36,7 @@ let current_chance roulette =
       0
       (Array.sub roulette.chambers roulette.current_chamber remaining_chambers)
   in
-  if remaining_chambers = 0 || bullet_in_remaining = 0 then "xx"
+  if remaining_chambers = 0 || bullet_in_remaining = 0 then "x/x"
   else Printf.sprintf "1/%d" remaining_chambers
 
 (* Reset the roulette with a new random bullet position *)
