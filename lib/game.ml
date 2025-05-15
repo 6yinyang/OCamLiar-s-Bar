@@ -84,41 +84,17 @@ let next_player game =
   let length = List.length ls in
   try
     let next_player = List.nth ls ((i + 1) mod length) in
-    if is_alive next_player then next_player
+    if is_alive next_player && has_cards next_player then next_player
     else
-      let next_player = List.nth ls ((i + 1) mod length) in
-      if is_alive next_player then next_player
+      let next_player = List.nth ls ((i + 2) mod length) in
+      if is_alive next_player && has_cards next_player then next_player
       else
-        let next_player = List.nth ls ((i + 1) mod length) in
-        if is_alive next_player then next_player
+        let next_player = List.nth ls ((i + 3) mod length) in
+        if is_alive next_player && has_cards next_player then next_player
         else
-          let next_player = List.nth ls ((i + 1) mod length) in
+          let next_player = List.nth ls ((i + 4) mod length) in
           next_player
   with Failure _ -> failwith "Error searching for next player"
-
-let prev_player game =
-  let ls = game.players in
-  let i =
-    match
-      List.find_index (fun x -> get_id x = get_id game.current_player) ls
-    with
-    | Some i -> i
-    | None -> failwith "current player no longer exists (prev)"
-  in
-  let length = List.length ls in
-  try
-    let prev_player = List.nth ls ((i + length - 1) mod length) in
-    if is_alive prev_player then prev_player
-    else
-      let prev_player = List.nth ls ((i + length - 1) mod length) in
-      if is_alive prev_player then prev_player
-      else
-        let prev_player = List.nth ls ((i + length - 1) mod length) in
-        if is_alive prev_player then prev_player
-        else
-          let prev_player = List.nth ls ((i + length - 1) mod length) in
-          prev_player
-  with Failure _ -> failwith "Error searching for previous player"
 
 let init_game num_players =
   if num_players < 2 || num_players > 4 then

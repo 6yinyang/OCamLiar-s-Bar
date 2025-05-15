@@ -106,7 +106,10 @@ let send_hand_to_player client =
   let hand_str =
     Card.string_of_hand_w_indices (Player.get_hand client.player)
   in
-  send_message_to_client client (Printf.sprintf "\nYour hand: [%s]\n" hand_str)
+  send_message_to_client client
+    (Printf.sprintf "\n---<Table Card: {%s}>---\n\nYour hand: [%s]\n"
+       (string_of_tabl_card (get_table_card !game))
+       hand_str)
 
 (* Send all players their current hands *)
 let send_hands_to_all_players () =
@@ -160,24 +163,12 @@ let process_card_placement player_id indices_str =
 
               let _ = Player.remove_cards client.player selected_cards in
 
-              let rec find_next_player_with_cards player =
-                if Player.has_cards player && Player.is_alive player then player
-                else
-                  let next = Game.next_player !game in
-                  update_curr_player !game next;
-                  find_next_player_with_cards next
-                (* TODO: factor this out to game.ml*)
-              in
-
+              (* Update game state to next player's decision phase *)
               let next_player = Game.next_player !game in
-              let next_player_with_cards =
-                find_next_player_with_cards next_player
-              in
 
               (* Check if any other players have cards left *)
               let other_players_have_cards =
-                if next_player_with_cards = Game.get_curr_player !game then
-                  false
+                if next_player = Game.get_curr_player !game then false
                 else
                   List.exists
                     (fun p -> Player.has_cards p && Player.is_alive p)
@@ -188,18 +179,14 @@ let process_card_placement player_id indices_str =
                 (*Reset the round *)
                 let%lwt () =
                   broadcast_message
-                    "Players are out of cards! Resetting for a new round..."
+                    "\nPlayers are out of cards! Resetting for a new round...\n"
                 in
                 Game.reset_game_for_round !game;
 
                 (* Clear the last played cards in new round *)
                 last_played_cards := None;
 
-                let%lwt () =
-                  broadcast_message
-                    (Printf.sprintf "New round!\n\n---<Table Card: {%s}>---\n"
-                       (Game.string_of_tabl_card (Game.get_table_card !game)))
-                in
+                let%lwt () = broadcast_message "\nNew round!\n" in
 
                 let%lwt () = game_state () in
                 let%lwt () = send_hands_to_all_players () in
@@ -216,15 +203,9 @@ let process_card_placement player_id indices_str =
                   ( "Round reset - Your turn! Pick your card(s) by typing \
                      space-separated indices (e.g., '0 2').",
                     false ))
-              else
-                (* Continue the round as normal and check if next player has
-                   cards *)
-                let next_player_with_cards =
-                  find_next_player_with_cards next_player
-                in
-
-                Game.update_game_state !game
-                  (DecidingAction next_player_with_cards);
+              else (
+                (* Continue the round as normal*)
+                Game.update_game_state !game (DecidingAction next_player);
 
                 let%lwt () =
                   broadcast_message
@@ -234,13 +215,12 @@ let process_card_placement player_id indices_str =
 
                 (* Broadcast updated game state *)
                 let%lwt () = game_state () in
-                let%lwt () = send_hands_to_all_players () in
 
                 (* Store the last played cards for verification when someone
                    accuses *)
                 last_played_cards := Some (client.player, selected_cards);
 
-                return ("Move processed", false)
+                return ("Move processed", false))
   with
   | Failure msg ->
       return
@@ -385,11 +365,7 @@ let process_roulette player_id =
 
           let next_player = Game.get_curr_player !game in
 
-          let%lwt () =
-            broadcast_message
-              (Printf.sprintf "\nNew round!\n\n---<Table Card: {%s}>---\n"
-                 (Game.string_of_tabl_card (Game.get_table_card !game)))
-          in
+          let%lwt () = broadcast_message "\nNew round!\n" in
 
           let%lwt () = game_state () in
           let%lwt () = send_hands_to_all_players () in
@@ -416,11 +392,7 @@ let process_roulette player_id =
         Game.reset_game_for_round !game;
 
         last_played_cards := None;
-        let%lwt () =
-          broadcast_message
-            (Printf.sprintf "\nNew round!\n\n---<Table Card: {%s}>---\n"
-               (Game.string_of_tabl_card (Game.get_table_card !game)))
-        in
+        let%lwt () = broadcast_message "\nNew round!\n" in
         let next = Game.get_curr_player !game in
 
         let%lwt () = game_state () in
@@ -542,11 +514,6 @@ let client_handler sock_addr (client_in, client_out) =
               broadcast_message
                 (Printf.sprintf "Game started by %s!"
                    (get_name new_client.player))
-            in
-            let%lwt () =
-              broadcast_message
-                (Printf.sprintf "\n---<Table Card: {%s}>---\n"
-                   (Game.string_of_tabl_card (Game.get_table_card !game)))
             in
             let%lwt () = game_state () in
             let%lwt () = send_hands_to_all_players () in
@@ -752,11 +719,7 @@ let client_handler sock_addr (client_in, client_out) =
 
               last_played_cards := None;
 
-              let%lwt () =
-                broadcast_message
-                  (Printf.sprintf "\nNew round!\n\n---<Table Card: {%s}>---\n"
-                     (Game.string_of_tabl_card (Game.get_table_card !game)))
-              in
+              let%lwt () = broadcast_message "\nNew round!\n" in
 
               let%lwt () = send_hands_to_all_players () in
               match next_client_opt with

@@ -64,13 +64,6 @@ val next_player : game -> player
     Requires: [game.players] is not empty and [game.current_player] still exists
     and is alive. Otherwise raises [Failure]. *)
 
-val prev_player : game -> player
-(** [prev_player game] searches for the previous consecutive alive player by
-    position in [game.players] and returns the previous player.
-
-    Requires: [game.players] is not empty and [game.current_player] still exists
-    and is alive. Otherwise raises [Failure]. *)
-
 val init_game : int -> game
 (** Creates a Static game *)
 
