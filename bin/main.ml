@@ -6,7 +6,7 @@ open Final_proj.Multiplayer
 let () =
   if Array.length Sys.argv >= 2 then
     if Sys.argv.(1) = "client" then
-      if Array.length Sys.argv = 4 then
+      if Array.length Sys.argv = 5 then
         let name = Sys.argv.(2) in
         let _ =
           try Unix.inet_addr_of_string Sys.argv.(3)
