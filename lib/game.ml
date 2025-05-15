@@ -76,7 +76,7 @@ let next_player game =
   let ls = game.players in
   let i =
     match
-      List.find_index (fun x -> get_name x = get_name game.current_player) ls
+      List.find_index (fun x -> get_id x = get_id game.current_player) ls
     with
     | Some i -> i
     | None -> failwith "current player no longer exists (next)"
@@ -100,7 +100,7 @@ let prev_player game =
   let ls = game.players in
   let i =
     match
-      List.find_index (fun x -> get_name x = get_name game.current_player) ls
+      List.find_index (fun x -> get_id x = get_id game.current_player) ls
     with
     | Some i -> i
     | None -> failwith "current player no longer exists (prev)"
