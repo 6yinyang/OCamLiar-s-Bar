@@ -83,6 +83,30 @@ let test_roulette_probability _ =
   in
   check_probability_changes 1
 
+let test_roulette_chance _ =
+  let roulette = Roulette.create () in
+
+  (* Check initial probability to be 1/6 *)
+  let initial_prob = Roulette.current_chance roulette in
+  assert_equal "1/6" initial_prob;
+
+  (* Pull trigger and check probability changes *)
+  let rec check_probability_changes i =
+    if i > 3 then ()
+    else begin
+      let _ = Roulette.pull_trigger roulette in
+      let new_prob = Roulette.current_chance roulette in
+
+      (* If we haven't reached the 6th chamber, check the probability *)
+      if i < 6 then
+        assert_equal true
+          ("1/" ^ string_of_int (6 - i) = new_prob || new_prob = "x/x");
+
+      check_probability_changes (i + 1)
+    end
+  in
+  check_probability_changes 1
+
 let test_roulette_reset _ =
   let roulette = Roulette.create () in
 
@@ -107,6 +131,7 @@ let roulette_suite =
   >::: [
          "test_roulette_single_bullet" >:: test_roulette_single_bullet;
          "test_roulette_probability" >:: test_roulette_probability;
+         "test_roulette_chance" >:: test_roulette_chance;
          "test_roulette_reset" >:: test_roulette_reset;
        ]
 

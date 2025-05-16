@@ -1,3 +1,153 @@
+commit ed59234f30c9951177136edd39de2cadfeaf7818
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 16 07:07:15 2025 -0400
+
+    Finished documentation
+
+commit 159809efb8587a9a595415bd43bd07b45a76c1f8
+Author: Younha Jeong <yj539@cornell.edu>
+Date:   Fri May 16 07:00:31 2025 -0400
+
+    Added yaml demo vid
+
+commit 0bc0233544fc461c11ba1cece700113d07675cb4
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 16 06:39:33 2025 -0400
+
+    Factored out code
+
+commit 08958f328d9e2298dd58c5a584785c60fb189282
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 16 06:25:17 2025 -0400
+
+    Refactored comm_loop
+
+commit 0d5f6eef5bce2d527508fc8bc372ae9e10341c50
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Fri May 16 05:46:39 2025 -0400
+
+    Moved multiplayer to bin
+
+commit 13934404031594f7308e99df7ac0d0aa9d4fc896
+Author: Younha Jeong <yj539@cornell.edu>
+Date:   Fri May 16 05:42:22 2025 -0400
+
+    Refactored process_card_placement
+
+commit 66b12578c5fca8a7e2dc86aaecae1acd2cd4974e
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 16 02:36:11 2025 -0400
+
+    Added documentation
+
+commit 50297fd941ea644668f9f2f3589b1aa5670a77fc
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Fri May 16 02:14:13 2025 -0400
+
+    Added documentation and increased game.ml testing coverage to 81%
+
+commit 52314a6a9fe84027d946c3153c397c59beb85cbb
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu May 15 17:29:58 2025 -0400
+
+    Update README.md
+
+commit c066ca322d8edc17b67943e6f62dbc769605c960
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu May 15 17:26:44 2025 -0400
+
+    Update instructions
+
+commit 036355d24e00812bcfa48fad492ca1b579eae398
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu May 15 02:02:07 2025 -0400
+
+    Fixed remove player upon disconnecting and skip dead players
+    - also displays table card every time you are shown your hand
+
+commit 201eaf92e770a3435bf6863e82e9e4eb37677d8b
+Merge: 1deea74 e0b7a69
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu May 15 01:37:25 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 1deea749df9272f66ab73904fbc732af4c320a07
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu May 15 01:37:22 2025 -0400
+
+    Potential fix for dead and disconnect
+
+commit e0b7a691c404cade30b1dc91cad94139afb816fc
+Merge: e06a460 4a2b8e1
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Thu May 15 00:44:33 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit e06a4607376dbc942fb05bd8f19530333eadeaf5
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Thu May 15 00:44:18 2025 -0400
+
+    Generic missing failure message when 4 args but no name
+
+commit 4a2b8e187e4bb4b29886ab803b3bfa12da089c3c
+Merge: 88ea7d3 abdd568
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu May 15 00:43:17 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 88ea7d3e693ef44f10502d608b1ed9cd277f9687
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Thu May 15 00:43:11 2025 -0400
+
+    Implemented terminating server upon not enough players or when a player wins with no disconnect.
+    - also reverted "Fixed small bug with No Name Argument" as it was intended for port argument to be optional
+    - altered some text formatting
+
+commit abdd568b9e135c0b082d1f26006a038163ae1782
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Thu May 15 00:13:12 2025 -0400
+
+    Added error message when starting game with only 1 player
+
+commit 9bf0992f9ae0fbfa74b57e1d1103e495758cc1a8
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Wed May 14 23:45:52 2025 -0400
+
+    Added 2 test cases for card.ml to bring it up to 91% coverage and added some documentation
+
+commit a05476ddde5e6372a36fa48c09ee22c6f992051f
+Merge: 4d8bd64 3f45044
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 23:43:10 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit 4d8bd641410dee77a395c22eb2ef72b6984e518d
+Author: Sixinyang Tian <st2255@cornell.edu>
+Date:   Wed May 14 23:43:06 2025 -0400
+
+    Fixed cards not redistributing after only 1 player left with cards
+    - now it prompts the only player with cards to accuse or continue, if continue, place their cards, then round resets
+    - added how to play for README.md
+    - removed old unused concurrency code files
+    - updated gitlog
+
+commit 3f45044956e961fd30ea460dbcef370406bb3eae
+Merge: ade9b7f 13c12fe
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Wed May 14 23:13:00 2025 -0400
+
+    Merge branch 'main' of github.coecis.cornell.edu:st2255/3110-final
+
+commit ade9b7f2d6cac11ae2ddac3070b6af57b53a8ff0
+Author: Andrew Yuen <ay367@cornell.edu>
+Date:   Wed May 14 23:12:43 2025 -0400
+
+    Fixed small bug with No Name Argument
+
 commit 13c12fe9bf95b01f978fbc55e0ecc410ca6d159d
 Author: Sixinyang Tian <st2255@cornell.edu>
 Date:   Wed May 14 22:45:13 2025 -0400

@@ -25,7 +25,7 @@ demo-video-url: "https://youtu.be/XTQSuP8DVrM"
 # Write a short, attention-grabbing description of your project.
 desc: >
   Our project is the popular 4 player online card game called Liar's Bar. It is similar to
-  BS/Cheat/I Doubt It except with a Russian roulette twist.
+  the card game BS/Cheat/I Doubt It except with a Russian roulette twist.
   It supports multiplayer game play through local server hosting. This interactive
   game is displayed in the terminal and players run commands to play. Manipulate other
   players and lie until you convince them. Last person standing is the winner.
