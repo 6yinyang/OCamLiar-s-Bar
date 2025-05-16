@@ -48,6 +48,7 @@ let random_table_card () =
   let idx = Random.int (List.length cards) in
   List.nth cards idx
 
+(** [update_game_state] changes the state of [game] to [state] *)
 let update_game_state game new_state =
   game.state <- new_state;
   match new_state with
@@ -69,6 +70,11 @@ let get_table_card game = game.table_card
 let get_curr_deck game = game.deck
 let get_curr_player game = game.current_player
 
+(** [next_player game] searches for the next consecutive alive player by
+    position in [game.players] and returns the next player.
+
+    Requires: [game.players] is not empty and [game.current_player] still exists
+    and is alive. Otherwise raises [Failure]. *)
 let next_player game =
   let ls = game.players in
   let i =
@@ -93,6 +99,7 @@ let next_player game =
           next_player
   with Failure _ -> failwith "Error searching for next player"
 
+(** Creates a Static game *)
 let init_game num_players =
   if num_players < 2 || num_players > 4 then
     failwith "Number of players must be between 2 and 4"
@@ -110,7 +117,7 @@ let init_game num_players =
       current_player = List.nth players 0;
       state = Static;
     }
-
+(** The concurrency version of [init_game] *)
 let init_game_conc players_list =
   let num_players = List.length players_list in
   if num_players < 2 || num_players > 4 then
@@ -135,7 +142,8 @@ let init_game_conc players_list =
       current_player = first_player;
       state = PlacingCards first_player;
     }
-
+    
+(** Converts the game to a string *)
 let game_state_to_string = function
   | Static -> "Static"
   | Waiting -> "Waiting"
@@ -146,6 +154,7 @@ let game_state_to_string = function
   | RouletteAction p -> Printf.sprintf "id:%d is playing roulette" (get_id p)
   | GameEnd -> "game is over"
 
+(** Converts the game to a string *)
 let game_to_string game =
   let table_str =
     match game.table_card with
@@ -178,12 +187,17 @@ let game_to_string game =
   in
   table_card_str ^ player_hands ^ players_str ^ remaining_cards_str ^ game_state
 
+(** [string_of_tabl_card] converts a [table_card] to its string representation.
+*)
 let string_of_tabl_card table_card =
   match table_card with
   | Ace -> "Ace"
   | King -> "King"
   | Queen -> "Queen"
 
+(** [reset_game_for_round game] resets the deck and hands for a new round,
+    preserving alive players and setting the next current player appropriately.
+*)
 let reset_game_for_round game =
   let deck = Card.full_deck |> Card.shuffle in
   let hands, remaining_deck =
