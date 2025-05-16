@@ -44,6 +44,7 @@ let get_outbound_ip () =
     ip
   with _ -> "Error trying to get IP"
 
+(* Helper function to get the string of a socket address *)
 let string_of_sockaddr = function
   | Unix.ADDR_UNIX s -> s
   | Unix.ADDR_INET (ip, port) ->
@@ -116,6 +117,7 @@ let send_hand_to_player client =
 let send_hands_to_all_players () =
   Lwt_list.iter_p (fun client -> send_hand_to_player client) !clients
 
+(* Helper function to reset the round after players run out of cards *)
 let reset_round_after_cards_out () =
   let%lwt () =
     broadcast_message
@@ -143,6 +145,7 @@ let reset_round_after_cards_out () =
        indices (e.g., '0 2').",
       false )
 
+(* Helper function to validate the card indices the player picked *)
 let validate_card_indices hand indices =
   if List.length indices = 0 then
     return (Some "Error: Please enter at least one card index. Try again.", true)
@@ -165,6 +168,7 @@ let validate_card_indices hand indices =
           true )
     else return (None, false)
 
+(* Helper function to trigger the client placing cards *)
 let place_cards hand indices client =
   let selected_cards = List.map (fun idx -> List.nth hand idx) indices in
 
@@ -249,6 +253,7 @@ let card_matches_table card table_card =
 let all_cards_match cards table_card =
   List.for_all (fun card -> card_matches_table card table_card) cards
 
+(* Helper function to trigger the client choosing to accuse *)
 let make_decision last_cards last_player =
   let table_card = Game.get_table_card !game in
   let all_match = all_cards_match last_cards table_card in
@@ -320,6 +325,7 @@ let process_decision player_id decision =
               true )
   with exn -> return ("Error: " ^ Printexc.to_string exn, false)
 
+(* Helper function to progress when player is shot *)
 let player_shot player =
   let%lwt () =
     broadcast_message
@@ -431,6 +437,7 @@ let count_msg () =
        Game.update_game_state !game Waiting;
        Lwt_io.flush stdout)
 
+(* Sends a greeting message to player who joined *)
 let greet_player new_client name client_out =
   let%lwt () = broadcast_message (Printf.sprintf "%s joined the game" name) in
   count_msg ();
@@ -450,6 +457,7 @@ let greet_player new_client name client_out =
     flush client_out
   else Lwt.return_unit
 
+(* Announces that the game has started *)
 let start_game_msg new_client =
   let%lwt () =
     Lwt_io.printl
@@ -466,6 +474,7 @@ let start_game_msg new_client =
   broadcast_message
     (Printf.sprintf "It's %s's turn to place cards." (get_name curr_player))
 
+(* Helper function to process the PlacingCards state in comm_loop *)
 let comm_placing p new_client msg =
   if p = new_client.player then
     (* This player's turn to place cards *)
@@ -506,6 +515,7 @@ let comm_placing p new_client msg =
       | _ -> return_unit
   else return_unit
 
+(* Helper function to process the DecidingAction state in comm_loop *)
 let comm_deciding p new_client msg =
   if p = new_client.player then
     (* This player's turn to decide *)
@@ -547,6 +557,7 @@ let comm_deciding p new_client msg =
       | _ -> return_unit
   else return_unit
 
+(* Helper function to process the RouletteAction state in comm_loop *)
 let comm_roulette p new_client msg =
   if p = new_client.player then
     (* Any input will trigger *)
@@ -580,6 +591,7 @@ let comm_roulette p new_client msg =
     | _ -> return_unit
   else return_unit
 
+(* The main communication loop for the server to client *)
 let rec comm_loop client_in new_client =
   let%lwt msg = Lwt_io.read_line client_in in
 
@@ -624,6 +636,8 @@ let rec comm_loop client_in new_client =
         comm_loop client_in new_client
     | _ -> comm_loop client_in new_client
 
+(* Helper function to processes when current client disconnects and game can
+   continue *)
 let this_client_disconnected () =
   (* Current player disconnected, move to next player *)
   let next_player = Game.next_player !game in
@@ -671,6 +685,7 @@ let this_client_disconnected () =
         game_state ()
     | None -> return ()
 
+(* Process when this client closed with EOF *)
 let client_close_eof peer new_client sock_addr =
   (* Handle client disconnection *)
   let%lwt () = Lwt_io.printlf "Client %s closed with EOF" peer in
@@ -789,7 +804,6 @@ let run_server ip ?(port = server_port) () =
   in
   Lwt_main.run (serve ())
 
-(* Run the client *)
 let run_client (name : string) ip ?(port = server_port) () =
   let client () =
     let%lwt () = printlf "Starting client for user '%s'." name in

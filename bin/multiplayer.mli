@@ -11,7 +11,10 @@ type client = {
   player : player;
   mutable is_admin : bool;
 }
-(**  *)
+(** AF: represents a client with its address, input channel, output channel, the
+    ingame player it corresponds to, and if its the host/admin (can start game)
+
+    RI: client must be connected to server *)
 
 val server_port : int
 (** The default port the server listens on. *)

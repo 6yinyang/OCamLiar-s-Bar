@@ -2,7 +2,9 @@ open Card
 open Roulette
 open Player
 
-(** The various states a game could be in. *)
+(** AF: The various states a game could be in.
+
+    RI: A concurrency game's game state should never be Static *)
 type game_state =
   | Static
   | Waiting
@@ -12,13 +14,15 @@ type game_state =
   | RouletteAction of player
   | GameEnd
 
+(** AF: The rank of the table card *)
 type table_card =
   | Ace
   | King
-  | Queen  (**  *)
+  | Queen
 
 type game
-(**  *)
+(** AF: represents a game with a game state, list of players, the current table
+    card, a deck, and the current player *)
 
 val empty_game : game
 (** placeholder game for assigning a reference in server concurrency *)
@@ -68,7 +72,11 @@ val init_game : int -> game
 (** Creates a Static game *)
 
 val init_game_conc : player list -> game
-(** The concurrency version of [init_game] *)
+(** The concurrency version of [init_game], creates a game with a list of
+    players with the first player as the starting player *)
+
+val game_state_to_string : game_state -> string
+(* Converts the game state to a string *)
 
 val game_to_string : game -> string
 (** Converts the game to a string *)

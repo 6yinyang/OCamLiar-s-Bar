@@ -8,8 +8,9 @@ type player = {
   roulette : Roulette.t;
   mutable alive : bool;
 }
+(** AF: represents a player with an id, a name, a hand, a roulette revolver, and
+    an alive status *)
 
-(* Create a new player with the given ID, name, and optional socket *)
 let create id name =
   { id; name; hand = []; roulette = Roulette.create (); alive = true }
 
@@ -17,12 +18,10 @@ let set_hand player new_hand =
   player.hand <- new_hand;
   player
 
-(* Add cards to the player's hand *)
 let add_cards player new_cards =
   player.hand <- player.hand @ new_cards;
   player
 
-(* Remove specific cards from the player's hand *)
 let remove_cards player cards_to_remove =
   let rec remove_one hand card =
     match hand with
@@ -34,13 +33,8 @@ let remove_cards player cards_to_remove =
   player.hand <- List.fold_left remove_one player.hand cards_to_remove;
   player
 
-(* Check if the player has any cards in hand *)
 let has_cards player = List.length player.hand > 0
-
-(* Get the player's current hand *)
 let get_hand player = player.hand
-
-(* Get the player's name *)
 let get_name player = player.name
 
 (* Play a round of Russian roulette and return whether the player was shot *)
