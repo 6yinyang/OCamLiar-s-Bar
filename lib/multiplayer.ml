@@ -115,6 +115,55 @@ let send_hand_to_player client =
 let send_hands_to_all_players () =
   Lwt_list.iter_p (fun client -> send_hand_to_player client) !clients
 
+let reset_round_after_cards_out () =
+  let%lwt () =
+    broadcast_message
+      "\nPlayers are out of cards! Resetting for a new round...\n"
+  in
+  Game.reset_game_for_round !game;
+
+  last_played_cards := None;
+
+  let%lwt () = broadcast_message "\nNew round!\n" in
+
+  let%lwt () = game_state () in
+  let%lwt () = send_hands_to_all_players () in
+
+  let starting_player = Game.get_curr_player !game in
+  let%lwt () =
+    broadcast_message
+      (Printf.sprintf "It's %s's turn to place cards."
+         (get_name starting_player))
+  in
+  Game.update_game_state !game (PlacingCards starting_player);
+
+  return
+    ( "Round reset - Your turn! Pick your card(s) by typing space-separated \
+       indices (e.g., '0 2').",
+      false )
+
+let validate_card_indices hand indices =
+  if List.length indices = 0 then
+    return (Some "Error: Please enter at least one card index. Try again.", true)
+  else if List.length indices > 3 then
+    return
+      (Some "Error: You can only place up to 3 cards per turn. Try again.", true)
+  else
+    let valid_indices =
+      List.for_all (fun idx -> idx >= 0 && idx < List.length hand) indices
+    in
+
+    if not valid_indices then
+      let max_idx = List.length hand - 1 in
+      return
+        ( Some
+            (Printf.sprintf
+               "Error: Invalid card indices. Your indices must be between 0 \
+                and %d. Try again."
+               max_idx),
+          true )
+    else return (None, false)
+
 (* Process a card placement action *)
 let process_card_placement player_id indices_str =
   try
@@ -131,96 +180,53 @@ let process_card_placement player_id indices_str =
               (String.split_on_char ' ' (String.trim indices_str))
           in
 
-          if List.length indices = 0 then
-            return
-              ("Error: Please enter at least one card index. Try again.", true)
-          else if List.length indices > 3 then
-            return
-              ( "Error: You can only place up to 3 cards per turn. Try again.",
-                true )
-          else
-            let hand = Player.get_hand client.player in
+          let hand = Player.get_hand client.player in
+          let%lwt validation_result, retry =
+            validate_card_indices hand indices
+          in
 
-            (* Validate indices *)
-            let valid_indices =
-              List.for_all
-                (fun idx -> idx >= 0 && idx < List.length hand)
-                indices
+          if retry then
+            match validation_result with
+            | Some error_msg -> return (error_msg, true)
+            | None -> return ("Unknown error", true) (* Should not happen *)
+          else
+            let selected_cards =
+              List.map (fun idx -> List.nth hand idx) indices
             in
 
-            if not valid_indices then
-              let max_idx = List.length hand - 1 in
-              return
-                ( Printf.sprintf
-                    "Error: Invalid card indices. Your indices must be between \
-                     0 and %d. Try again."
-                    max_idx,
-                  true )
-            else
-              let selected_cards =
-                List.map (fun idx -> List.nth hand idx) indices
+            let _ = Player.remove_cards client.player selected_cards in
+
+            (* Update game state to next player's decision phase *)
+            let next_player = Game.next_player !game in
+
+            (* Check if any other players have cards left *)
+            let other_players_have_cards =
+              if next_player = Game.get_curr_player !game then false
+              else
+                List.exists
+                  (fun p -> Player.has_cards p && Player.is_alive p)
+                  (Game.get_players !game)
+            in
+
+            if not other_players_have_cards then reset_round_after_cards_out ()
+            else (
+              (* Continue the round as normal*)
+              Game.update_game_state !game (DecidingAction next_player);
+
+              let%lwt () =
+                broadcast_message
+                  (Printf.sprintf "Player %s placed %d card(s)"
+                     (get_name client.player) (List.length indices))
               in
 
-              let _ = Player.remove_cards client.player selected_cards in
+              (* Broadcast updated game state *)
+              let%lwt () = game_state () in
 
-              (* Update game state to next player's decision phase *)
-              let next_player = Game.next_player !game in
+              (* Store the last played cards for verification when someone
+                 accuses *)
+              last_played_cards := Some (client.player, selected_cards);
 
-              (* Check if any other players have cards left *)
-              let other_players_have_cards =
-                if next_player = Game.get_curr_player !game then false
-                else
-                  List.exists
-                    (fun p -> Player.has_cards p && Player.is_alive p)
-                    (Game.get_players !game)
-              in
-
-              if not other_players_have_cards then (
-                (*Reset the round *)
-                let%lwt () =
-                  broadcast_message
-                    "\nPlayers are out of cards! Resetting for a new round...\n"
-                in
-                Game.reset_game_for_round !game;
-
-                (* Clear the last played cards in new round *)
-                last_played_cards := None;
-
-                let%lwt () = broadcast_message "\nNew round!\n" in
-
-                let%lwt () = game_state () in
-                let%lwt () = send_hands_to_all_players () in
-
-                let starting_player = Game.get_curr_player !game in
-                let%lwt () =
-                  broadcast_message
-                    (Printf.sprintf "It's %s's turn to place cards."
-                       (get_name starting_player))
-                in
-                Game.update_game_state !game (PlacingCards starting_player);
-
-                return
-                  ( "Round reset - Your turn! Pick your card(s) by typing \
-                     space-separated indices (e.g., '0 2').",
-                    false ))
-              else (
-                (* Continue the round as normal*)
-                Game.update_game_state !game (DecidingAction next_player);
-
-                let%lwt () =
-                  broadcast_message
-                    (Printf.sprintf "Player %s placed %d card(s)"
-                       (get_name client.player) (List.length indices))
-                in
-
-                (* Broadcast updated game state *)
-                let%lwt () = game_state () in
-
-                (* Store the last played cards for verification when someone
-                   accuses *)
-                last_played_cards := Some (client.player, selected_cards);
-
-                return ("Move processed", false))
+              return ("Move processed", false))
   with
   | Failure msg ->
       return
