@@ -266,6 +266,8 @@ let player_suite =
          "test_reset_for_game" >:: test_reset_for_game;
        ]
 
+(* Test init_game deals 5 cards to each of 4 players and leaves correct
+   remaining deck *)
 let test_init_game _ =
   let num_players = 4 in
   let game = Game.init_game num_players in
@@ -284,31 +286,33 @@ let test_init_game _ =
 (* Test invalid initialization *)
 let msg = "Number of players must be between 2 and 4"
 
+(*Fail with initializing with 0 players*)
 let test_init_game_zero _ =
   assert_raises (Failure msg) (fun () -> Game.init_game 0)
 
+(*Fail with initializing with 1 players*)
 let test_init_game_one _ =
   assert_raises (Failure msg) (fun () -> Game.init_game 1)
 
+(*Fail with initializing with negative players*)
 let test_init_game_negative _ =
   assert_raises (Failure msg) (fun () -> Game.init_game (-1))
 
+(*Fail with initializing with too many players*)
 let test_init_game_too_many _ =
   assert_raises (Failure msg) (fun () -> Game.init_game 5)
 
+(* Check that valid initializations return correct player counts *)
 let test_init_game_valid_two _ =
   let g = Game.init_game 2 in
-  (* should return a game with exactly 2 players *)
   assert_equal 2 (List.length (Game.get_players g))
 
 let test_init_game_valid_three _ =
   let g = Game.init_game 3 in
-  (* should return a game with exactly 2 players *)
   assert_equal 3 (List.length (Game.get_players g))
 
 let test_init_game_valid_four _ =
   let g = Game.init_game 4 in
-  (* should return a game with exactly 2 players *)
   assert_equal 4 (List.length (Game.get_players g))
 
 (* Test that table_card accessor only ever returns Ace, King or Queen *)
@@ -332,13 +336,148 @@ let test_print_game_state_runs _ =
   let game = Game.init_game 2 in
   Printf.printf "%s" (Game.game_to_string game)
 
+(* Confirm next_player on a 2-player game is never the same as current *)
 let test_next_player_not_curr _ =
   let game = Game.init_game 2 in
   assert_equal (Game.get_curr_player game) (Game.next_player game) ~cmp:( <> )
 
+(* Confirm next_player on a 2-player game returns the other player *)
 let test_next_player _ =
   let game = Game.init_game 2 in
   assert_equal (List.nth (Game.get_players game) 1) (Game.next_player game)
+
+(* Check empty_game defaults: Static state, no players or deck, table Ace,
+   placeholder player *)
+let test_empty_game _ =
+  let g = Game.empty_game in
+  assert_equal Game.Static (Game.get_game_state g);
+  assert_equal [] (Game.get_players g);
+  assert_equal [] (Game.get_curr_deck g);
+  assert_equal Game.Ace (Game.get_table_card g);
+  let p = Game.get_curr_player g in
+  assert_equal (-1) (Player.get_id p) ~printer:string_of_int;
+  assert_equal "placeholder" (Player.get_name p)
+
+(* Ensure next_player skips over a dead player in the list *)
+let test_skip_dead _ =
+  let g = Game.init_game 3 in
+  let players = Game.get_players g in
+  let p1 = List.nth players 0 in
+  let p2 = List.nth players 1 in
+  let p3 = List.nth players 2 in
+  let p2_dead = Player.kill p2 in
+  Game.update_players g [ p1; p2_dead; p3 ];
+  Game.update_curr_player g p1;
+  let next = Game.next_player g in
+  assert_equal (Player.get_id p3) (Player.get_id next) ~printer:string_of_int
+
+(* Fails when calling next_player on an empty_game *)
+let test_next_empty _ =
+  let g = Game.empty_game in
+  assert_raises (Failure "current player no longer exists (next)") (fun () ->
+      ignore (Game.next_player g))
+
+(* Fails for invalid player counts in init_game_conc *)
+let test_init_conc_fail _ =
+  let bad_counts = [ 0; 1; 5; 6 ] in
+  List.iter
+    (fun n ->
+      let ps = List.init n (fun i -> Player.create i "") in
+      assert_raises (Failure msg) (fun () -> ignore (Game.init_game_conc ps)))
+    bad_counts
+
+(* Updating to Static does not alter the current player *)
+let test_static_no_change _ =
+  let g = Game.init_game 2 in
+  let before = Game.get_curr_player g in
+  Game.update_game_state g Static;
+  let after = Game.get_curr_player g in
+  assert_equal (Player.get_id before) (Player.get_id after)
+    ~printer:string_of_int
+
+(* Update state to DecidingAction and check current_player is updated *)
+let test_upd_state_deciding _ =
+  let g = Game.init_game 3 in
+  let p = List.nth (Game.get_players g) 2 in
+  Game.update_game_state g (Game.DecidingAction p);
+  assert_equal (Game.DecidingAction p) (Game.get_game_state g);
+  assert_equal p (Game.get_curr_player g)
+
+(* Update state to RouletteAction and check current_player is updated *)
+let test_upd_state_roulette _ =
+  let g = Game.init_game 3 in
+  let p = List.nth (Game.get_players g) 1 in
+  Game.update_game_state g (Game.RouletteAction p);
+  assert_equal (Game.RouletteAction p) (Game.get_game_state g);
+  assert_equal p (Game.get_curr_player g)
+
+open Str
+
+(* Helper to check for a substring *)
+let contains sub s =
+  try
+    let _ = search_forward (regexp_string sub) s 0 in
+    true
+  with Not_found -> false
+
+(* Test that game_to_string reflects every game_state variant *)
+let test_game_to_string_states _ =
+  let g = Game.init_game 2 in
+  let p = List.hd (Game.get_players g) in
+  List.iter
+    (fun (st, keyword) ->
+      Game.update_game_state g st;
+      let s = Game.game_to_string g in
+      assert_bool
+        ("Expected \"" ^ keyword ^ "\" in output")
+        (contains keyword s))
+    [
+      (Game.Waiting, "Waiting");
+      (Game.Starting, "Starting");
+      (Game.PlacingCards p, "placing cards");
+      (Game.DecidingAction p, "deciding to play or accuse");
+      (Game.RouletteAction p, "playing roulette");
+      (Game.GameEnd, "game is over");
+    ]
+
+(* string_of_tabl_card covers all variants *)
+let test_str_table_card _ =
+  assert_equal "Ace" (Game.string_of_tabl_card Game.Ace);
+  assert_equal "King" (Game.string_of_tabl_card Game.King);
+  assert_equal "Queen" (Game.string_of_tabl_card Game.Queen)
+
+(* next_player should skip over a player with no cards *)
+let test_skip_no_cards _ =
+  let g = Game.init_game 3 in
+  let ps = Game.get_players g in
+  let p1 = List.nth ps 0 and p2 = List.nth ps 1 and p3 = List.nth ps 2 in
+  let p2_empty = Player.remove_cards p2 (Player.get_hand p2) in
+  Game.update_players g [ p1; p2_empty; p3 ];
+  Game.update_curr_player g p1;
+  let next = Game.next_player g in
+  assert_equal (Player.get_id p3) (Player.get_id next) ~printer:string_of_int
+
+(* next_player raises when current_player is not in the list *)
+let test_next_missing_current _ =
+  let g = Game.init_game 2 in
+  let ghost = Player.create 99 "Ghost" in
+  Game.update_curr_player g ghost;
+  assert_raises (Failure "current player no longer exists (next)") (fun () ->
+      ignore (Game.next_player g))
+
+(* reset_game_for_round reassigns a new current_player when the old one is
+   dead *)
+let test_reset_dead_current _ =
+  let g = Game.init_game 3 in
+  let ps = Game.get_players g in
+  let p1 = List.nth ps 0 in
+  let p1_dead = Player.kill p1 in
+  Game.update_players g [ p1_dead; List.nth ps 1; List.nth ps 2 ];
+  Game.update_curr_player g p1_dead;
+  Game.reset_game_for_round g;
+  let new_curr = Game.get_curr_player g in
+  assert_bool "current_player should not be the dead one"
+    (Player.is_alive new_curr && Player.get_id new_curr <> Player.get_id p1_dead)
 
 let game_suite =
   "GameTests"
@@ -356,6 +495,18 @@ let game_suite =
          "test_print_game_state_runs" >:: test_print_game_state_runs;
          "test_next_player" >:: test_next_player;
          "test_next_player_not_curr" >:: test_next_player_not_curr;
+         "empty_game" >:: test_empty_game;
+         "skip_dead" >:: test_skip_dead;
+         "next_empty" >:: test_next_empty;
+         "init_conc_fail" >:: test_init_conc_fail;
+         "static_no_change" >:: test_static_no_change;
+         "upd_state_deciding" >:: test_upd_state_deciding;
+         "upd_state_roulette" >:: test_upd_state_roulette;
+         "game_to_string_states" >:: test_game_to_string_states;
+         "str_table_card" >:: test_str_table_card;
+         "skip_no_cards" >:: test_skip_no_cards;
+         "next_missing_current" >:: test_next_missing_current;
+         "reset_dead_current" >:: test_reset_dead_current;
        ]
 
 let suite =

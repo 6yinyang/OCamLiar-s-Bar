@@ -4,7 +4,6 @@ open Player
 
 let () = Random.self_init ()
 
-(* TODO: add or remove states as needed *)
 type game_state =
   | Static
     (* Game.t object created, nothing meaningful has happened yet. Also used as
@@ -13,8 +12,6 @@ type game_state =
   (* Start game, deal cards, etc. *)
   | Starting (* Can start the game *)
   | PlacingCards of player (* Waiting for player to make a move *)
-  (* TODO: clear/flush client input when server is not ready to accept it to
-     avoid bugs *)
   | DecidingAction of player
     (* Next player prompted if they want to accuse or not. If yes, move to
        RouletteAction. If no, move to PlacingCards *)

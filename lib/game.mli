@@ -74,4 +74,10 @@ val game_to_string : game -> string
 (** Converts the game to a string *)
 
 val string_of_tabl_card : table_card -> string
+(** [string_of_tabl_card] converts a [table_card] to its string representation.
+*)
+
 val reset_game_for_round : game -> unit
+(** [reset_game_for_round game] resets the deck and hands for a new round,
+    preserving alive players and setting the next current player appropriately.
+*)
