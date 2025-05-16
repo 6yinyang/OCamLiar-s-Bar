@@ -1,7 +1,7 @@
 open Final_proj.Game
 open Final_proj.Card
 open Final_proj.Roulette
-open Final_proj.Multiplayer
+open Multiplayer
 
 let () =
   if Array.length Sys.argv >= 2 then

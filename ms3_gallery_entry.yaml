@@ -15,16 +15,17 @@ pm:
   name: Hannah Price
   netid: hep43
 # Set to false if you don't want your gallery entry to be public.
-publish: false
+publish: true
 # Pithy title
 title: "OCamLiar's Bar"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
 git-repo: "https://github.coecis.cornell.edu/st2255/3110-final"
 # Replace the URL with your own demo video.
-demo-video-url: "server/client: https://youtu.be/kjW4-hlEqxY, driver: https://youtu.be/EgmTPY4UR8k"
+demo-video-url: "[insert video]"
 # Write a short, attention-grabbing description of your project.
 desc: >
-  Our project is the popular 4 player online card game called Liar's Bar. 
+  Our project is the popular 4 player online card game called Liar's Bar. It is similar to
+  BS/Cheat/I Doubt It except with a Russian roulette twist.
   It supports multiplayer game play through local server hosting. This interactive
   game is displayed in the terminal and players run commands to play. Manipulate other
   players and lie until you convince them. Last person standing is the winner.

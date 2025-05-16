@@ -1,6 +1,7 @@
 open Unix
 open Lwt
 open Lwt_io
+open Final_proj
 open Player
 
 type client = {

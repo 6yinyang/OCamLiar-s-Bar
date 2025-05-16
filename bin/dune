@@ -1,4 +1,8 @@
 (executable
  (public_name final_proj)
  (name main)
- (libraries final_proj unix str))
+ (libraries final_proj unix lwt.unix str)
+ (instrumentation
+  (backend bisect_ppx))
+ (preprocess
+  (pps lwt_ppx)))

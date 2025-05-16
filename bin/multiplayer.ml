@@ -2,6 +2,7 @@ open Unix
 open Lwt
 open Lwt.Infix
 open Lwt_io
+open Final_proj
 open Game
 open Player
 open Card
