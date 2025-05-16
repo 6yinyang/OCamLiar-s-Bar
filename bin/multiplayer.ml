@@ -414,6 +414,218 @@ let process_roulette player_id =
         return ("Round reset after survival", false)
   with exn -> return ("Error: " ^ Printexc.to_string exn, false)
 
+(* Check if enough players to start *)
+let count_msg () =
+  let count = count_players !clients in
+  Lwt.ignore_result
+    (if count >= 2 then (
+       let%lwt () =
+         Lwt_io.printlf "Game ready to start (%d/4). Waiting for host to start."
+           count
+       in
+       Game.update_game_state !game Starting;
+       Lwt_io.flush stdout)
+     else
+       let%lwt () =
+         Lwt_io.printlf
+           "Game awaiting players (%d/4). Needs at least 2 players." count
+       in
+       Game.update_game_state !game Waiting;
+       Lwt_io.flush stdout)
+
+let greet_player new_client name client_out =
+  let%lwt () = broadcast_message (Printf.sprintf "%s joined the game" name) in
+  count_msg ();
+  let%lwt () =
+    write_line client_out
+      (Printf.sprintf "You are player #%d named %s with id: %d"
+         (List.length !clients) name (get_id new_client.player))
+  in
+  let%lwt () = flush client_out in
+
+  (* Host message *)
+  if new_client.is_admin then
+    let%lwt () =
+      write_line client_out
+        "You are the host. Type 'start' when all players are ready."
+    in
+    flush client_out
+  else Lwt.return_unit
+
+let start_game_msg new_client =
+  let%lwt () =
+    Lwt_io.printl
+      (Printf.sprintf "Game started by %s!" (get_name new_client.player))
+  in
+  let%lwt () = Lwt_io.flush stdout in
+  let%lwt () =
+    broadcast_message
+      (Printf.sprintf "Game started by %s!" (get_name new_client.player))
+  in
+  let%lwt () = game_state () in
+  let%lwt () = send_hands_to_all_players () in
+  let curr_player = Game.get_curr_player !game in
+  broadcast_message
+    (Printf.sprintf "It's %s's turn to place cards." (get_name curr_player))
+
+let comm_placing p new_client msg =
+  if p = new_client.player then
+    (* This player's turn to place cards *)
+    let%lwt result, retry = process_card_placement (get_id p) msg in
+    let%lwt () = write_line new_client.output result in
+    let%lwt () = flush new_client.output in
+
+    if retry then
+      let%lwt () = send_hand_to_player new_client in
+      let%lwt () =
+        write_line new_client.output
+          "Your turn! Pick your card(s) by typing space-separated indices \
+           (e.g., '0 2')."
+      in
+      let%lwt () = flush new_client.output in
+      return_unit
+    else
+      (* If next state is DecidingAction, prompt the next player *)
+      match Game.get_game_state !game with
+      | DecidingAction next_p -> (
+          let next_client_opt = find_client_by_player_id (get_id next_p) in
+          match next_client_opt with
+          | Some next_client ->
+              let%lwt () =
+                broadcast_message
+                  (Printf.sprintf
+                     "It's %s's turn to decide: accuse or continue?"
+                     (get_name next_p))
+              in
+              let%lwt () =
+                write_line next_client.output
+                  "Your turn! Type 'accuse' (or 'a') to play roulette or \
+                   'continue' (or 'c') to place cards."
+              in
+              let%lwt () = flush next_client.output in
+              return_unit
+          | None -> return_unit)
+      | _ -> return_unit
+  else return_unit
+
+let comm_deciding p new_client msg =
+  if p = new_client.player then
+    (* This player's turn to decide *)
+    let%lwt result, retry = process_decision (get_id p) msg in
+    let%lwt () = write_line new_client.output result in
+    let%lwt () = flush new_client.output in
+
+    if retry then
+      let%lwt () =
+        write_line new_client.output
+          "Please type 'accuse' (or 'a') to play roulette or 'continue' (or \
+           'c') to place cards."
+      in
+      let%lwt () = flush new_client.output in
+      return_unit
+    else
+      (* Decision result state *)
+      match Game.get_game_state !game with
+      | RouletteAction rp -> (
+          (* Prompt roulette *)
+          let c = find_client_by_player_id (get_id rp) in
+          match c with
+          | None -> return_unit
+          | Some c ->
+              let%lwt () =
+                write_line c.output "Type your final message to shoot\n"
+              in
+              let%lwt () = flush c.output in
+              return_unit)
+      | PlacingCards pp ->
+          let%lwt () = send_hand_to_player new_client in
+          let%lwt () =
+            write_line new_client.output
+              "Your turn! Pick your card(s) by typing space-separated indices \
+               (e.g., '0 2')."
+          in
+          let%lwt () = flush new_client.output in
+          return_unit
+      | _ -> return_unit
+  else return_unit
+
+let comm_roulette p new_client msg =
+  if p = new_client.player then
+    (* Any input will trigger *)
+    let%lwt () =
+      broadcast_message
+        (Printf.sprintf "[%s] my final message: %s" (get_name p) msg)
+    in
+    let%lwt result, _ = process_roulette (get_id p) in
+    let%lwt () = write_line new_client.output result in
+    let%lwt () = flush new_client.output in
+
+    (* If not game end, prompt next player *)
+    match Game.get_game_state !game with
+    | PlacingCards next_p -> (
+        let next_client_opt = find_client_by_player_id (get_id next_p) in
+        match next_client_opt with
+        | Some next_client ->
+            let%lwt () = send_hand_to_player next_client in
+            let%lwt () =
+              write_line next_client.output
+                "Your turn! Pick your card(s) by typing space-separated \
+                 indices (e.g., '0 2')."
+            in
+            let%lwt () = flush next_client.output in
+            return_unit
+        | None -> return_unit)
+    | GameEnd ->
+        exit 1
+        (* If GameEnd then do something (gameend location 1/2); currently just
+           exits *)
+    | _ -> return_unit
+  else return_unit
+
+let rec comm_loop client_in new_client =
+  let%lwt msg = Lwt_io.read_line client_in in
+
+  if new_client.is_admin && String.trim (String.lowercase_ascii msg) = "start"
+  then
+    (* Admin issued start — either launch or error on too few players *)
+    let player_count = List.length !clients in
+    if player_count >= 2 then (
+      game := init_game_conc (List.map (fun x -> x.player) !clients);
+      let%lwt () = start_game_msg new_client in
+
+      (* Send special message to the first player *)
+      let first_client_opt =
+        find_client_by_player_id (get_id (Game.get_curr_player !game))
+      in
+      match first_client_opt with
+      | Some first_client ->
+          let%lwt () =
+            send_message_to_client first_client
+              "Your turn! Pick your card(s) by typing space-separated indices \
+               (e.g., '0 2')."
+          in
+          comm_loop client_in new_client
+      | None -> comm_loop client_in new_client)
+    else
+      let%lwt () =
+        send_message_to_client new_client
+          "Need at least 2 players to start. Waiting for more players..."
+      in
+      comm_loop client_in new_client
+  else
+    (* Process game state commands *)
+    match Game.get_game_state !game with
+    | PlacingCards p ->
+        let%lwt () = comm_placing p new_client msg in
+        comm_loop client_in new_client
+    | DecidingAction p ->
+        let%lwt () = comm_deciding p new_client msg in
+        comm_loop client_in new_client
+    | RouletteAction p ->
+        let%lwt () = comm_roulette p new_client msg in
+        comm_loop client_in new_client
+    | _ -> comm_loop client_in new_client
+
 let client_handler sock_addr (client_in, client_out) =
   let peer = string_of_sockaddr sock_addr in
   let%lwt () = printlf "Connection from %s" peer in
@@ -458,220 +670,10 @@ let client_handler sock_addr (client_in, client_out) =
     clients := new_client :: !clients;
     id := !id + 1;
 
-    (* Check if enough players to start *)
-    let count_msg () =
-      let count = count_players !clients in
-      Lwt.ignore_result
-        (if count >= 2 then (
-           let%lwt () =
-             Lwt_io.printlf
-               "Game ready to start (%d/4). Waiting for host to start." count
-           in
-           Game.update_game_state !game Starting;
-           Lwt_io.flush stdout)
-         else
-           let%lwt () =
-             Lwt_io.printlf
-               "Game awaiting players (%d/4). Needs at least 2 players." count
-           in
-           Game.update_game_state !game Waiting;
-           Lwt_io.flush stdout)
-    in
-
     try%lwt
-      let%lwt () =
-        broadcast_message (Printf.sprintf "%s joined the game" name)
-      in
-      count_msg ();
-      let%lwt () =
-        write_line client_out
-          (Printf.sprintf "You are player #%d named %s with id: %d"
-             (List.length !clients) name (get_id new_client.player))
-      in
-      let%lwt () = flush client_out in
+      Lwt.ignore_result (greet_player new_client name client_out);
 
-      (* Host message *)
-      Lwt.ignore_result
-        (if new_client.is_admin then
-           let%lwt () =
-             write_line client_out
-               "You are the host. Type 'start' when all players are ready."
-           in
-           flush client_out
-         else Lwt.return_unit);
-
-      let rec comm_loop () =
-        let%lwt msg = Lwt_io.read_line client_in in
-
-        if
-          new_client.is_admin
-          && String.trim (String.lowercase_ascii msg) = "start"
-        then
-          (* Admin issued start — either launch or error on too few players *)
-          let player_count = List.length !clients in
-          if player_count >= 2 then (
-            game := init_game_conc (List.map (fun x -> x.player) !clients);
-            let%lwt () =
-              Lwt_io.printl
-                (Printf.sprintf "Game started by %s!"
-                   (get_name new_client.player))
-            in
-            let%lwt () = Lwt_io.flush stdout in
-            let%lwt () =
-              broadcast_message
-                (Printf.sprintf "Game started by %s!"
-                   (get_name new_client.player))
-            in
-            let%lwt () = game_state () in
-            let%lwt () = send_hands_to_all_players () in
-            let curr_player = Game.get_curr_player !game in
-            let%lwt () =
-              broadcast_message
-                (Printf.sprintf "It's %s's turn to place cards."
-                   (get_name curr_player))
-            in
-
-            (* Send special message to the first player *)
-            let first_client_opt =
-              find_client_by_player_id (get_id curr_player)
-            in
-            match first_client_opt with
-            | Some first_client ->
-                let%lwt () =
-                  send_message_to_client first_client
-                    "Your turn! Pick your card(s) by typing space-separated \
-                     indices (e.g., '0 2')."
-                in
-                comm_loop ()
-            | None -> comm_loop ())
-          else
-            let%lwt () =
-              send_message_to_client new_client
-                "Need at least 2 players to start. Waiting for more players..."
-            in
-            comm_loop ()
-        else
-          (* Process game state commands *)
-          match Game.get_game_state !game with
-          | PlacingCards p ->
-              if p = new_client.player then
-                (* This player's turn to place cards *)
-                let%lwt result, retry = process_card_placement (get_id p) msg in
-                let%lwt () = write_line new_client.output result in
-                let%lwt () = flush new_client.output in
-
-                if retry then
-                  let%lwt () = send_hand_to_player new_client in
-                  let%lwt () =
-                    write_line new_client.output
-                      "Your turn! Pick your card(s) by typing space-separated \
-                       indices (e.g., '0 2')."
-                  in
-                  let%lwt () = flush new_client.output in
-                  comm_loop ()
-                else
-                  (* If next state is DecidingAction, prompt the next player *)
-                  match Game.get_game_state !game with
-                  | DecidingAction next_p -> (
-                      let next_client_opt =
-                        find_client_by_player_id (get_id next_p)
-                      in
-                      match next_client_opt with
-                      | Some next_client ->
-                          let%lwt () =
-                            broadcast_message
-                              (Printf.sprintf
-                                 "It's %s's turn to decide: accuse or continue?"
-                                 (get_name next_p))
-                          in
-                          let%lwt () =
-                            write_line next_client.output
-                              "Your turn! Type 'accuse' (or 'a') to play \
-                               roulette or 'continue' (or 'c') to place cards."
-                          in
-                          let%lwt () = flush next_client.output in
-                          comm_loop ()
-                      | None -> comm_loop ())
-                  | _ -> comm_loop ()
-              else comm_loop ()
-          | DecidingAction p ->
-              if p = new_client.player then
-                (* This player's turn to decide *)
-                let%lwt result, retry = process_decision (get_id p) msg in
-                let%lwt () = write_line new_client.output result in
-                let%lwt () = flush new_client.output in
-
-                if retry then
-                  let%lwt () =
-                    write_line new_client.output
-                      "Please type 'accuse' (or 'a') to play roulette or \
-                       'continue' (or 'c') to place cards."
-                  in
-                  let%lwt () = flush new_client.output in
-                  comm_loop ()
-                else
-                  (* Decision result state *)
-                  match Game.get_game_state !game with
-                  | RouletteAction rp -> (
-                      (* Prompt roulette *)
-                      let c = find_client_by_player_id (get_id rp) in
-                      match c with
-                      | None -> comm_loop ()
-                      | Some c ->
-                          let%lwt () =
-                            write_line c.output
-                              "Type your final message to shoot\n"
-                          in
-                          let%lwt () = flush c.output in
-                          comm_loop ())
-                  | PlacingCards pp ->
-                      let%lwt () = send_hand_to_player new_client in
-                      let%lwt () =
-                        write_line new_client.output
-                          "Your turn! Pick your card(s) by typing \
-                           space-separated indices (e.g., '0 2')."
-                      in
-                      let%lwt () = flush new_client.output in
-                      comm_loop ()
-                  | _ -> comm_loop ()
-              else comm_loop ()
-          | RouletteAction p ->
-              if p = new_client.player then
-                (* Any input will trigger *)
-                let%lwt () =
-                  broadcast_message
-                    (Printf.sprintf "[%s] my final message: %s" (get_name p) msg)
-                in
-                let%lwt result, _ = process_roulette (get_id p) in
-                let%lwt () = write_line new_client.output result in
-                let%lwt () = flush new_client.output in
-
-                (* If not game end, prompt next player *)
-                match Game.get_game_state !game with
-                | PlacingCards next_p -> (
-                    let next_client_opt =
-                      find_client_by_player_id (get_id next_p)
-                    in
-                    match next_client_opt with
-                    | Some next_client ->
-                        let%lwt () = send_hand_to_player next_client in
-                        let%lwt () =
-                          write_line next_client.output
-                            "Your turn! Pick your card(s) by typing \
-                             space-separated indices (e.g., '0 2')."
-                        in
-                        let%lwt () = flush next_client.output in
-                        comm_loop ()
-                    | None -> comm_loop ())
-                | GameEnd ->
-                    exit 1
-                    (* If GameEnd then do something (gameend location 1/2);
-                       currently just exits *)
-                | _ -> comm_loop ()
-              else comm_loop ()
-          | _ -> comm_loop ()
-      in
-      comm_loop ()
+      comm_loop client_in new_client
     with
     | End_of_file ->
         (* Handle client disconnection *)
